@@ -1,0 +1,2575 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบประเมินความเสี่ยงก่อนการเลิกจ้าง</title>
+<meta name="description" content="เครื่องมือประเมินความเสี่ยงก่อนการเลิกจ้างพนักงาน สำหรับฝ่าย HR และฝ่ายกฎหมาย">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --ink-900:#12151c; --ink-700:#333a46; --ink-500:#5b6472; --ink-400:#7c8494;
+  --ink-300:#a6acb8; --ink-200:#d3d7de; --ink-100:#e8eaee;
+  --bg:#f3f4f6; --surface:#ffffff; --surface-2:#eceef2;
+  --border:#dfe2e8; --border-strong:#c7ccd6;
+
+  --accent-900:#101b44; --accent-700:#1f3585; --accent-600:#2a45a6;
+  --accent-500:#3355c9; --accent-100:#e7ecfb; --accent-50:#f2f5fd;
+
+  --success-700:#146c3b; --success-500:#1e9350; --success-100:#e3f6ea; --success-border:#a9ddbb;
+  --warning-700:#92600a; --warning-500:#c6860e; --warning-100:#fdf3dc; --warning-border:#f0ce83;
+  --danger-700:#a31515; --danger-500:#d62b2b; --danger-100:#fbe7e7; --danger-border:#f0b4b4;
+
+  --tl-green:#22c55e; --tl-yellow:#facc15; --tl-red:#ef4444;
+
+  --font-ui:'IBM Plex Sans Thai','Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+
+  --text-xs:.75rem; --text-sm:.8125rem; --text-base:.9375rem; --text-md:1.0625rem;
+  --text-lg:1.25rem; --text-xl:1.5rem; --text-2xl:1.875rem;
+
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+
+  --shadow-sm:0 1px 2px rgba(18,21,28,.06);
+  --shadow-md:0 4px 16px rgba(18,21,28,.08);
+  --shadow-lg:0 16px 40px rgba(18,21,28,.16);
+
+  --ease-out-quart:cubic-bezier(.25,1,.5,1);
+  --dur-fast:150ms; --dur-base:200ms; --dur-slow:250ms;
+
+  --z-sticky:10; --z-dropdown:20; --z-backdrop:30; --z-modal:40; --z-toast:50;
+
+  --sidenav-w:264px; --statusbar-h:64px; --topbar-h:64px;
+}
+
+@media (prefers-color-scheme: dark){
+  /* Reserved: this tool is optimized for print + well-lit office use; light theme only by design */
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;}
+*{margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:var(--font-ui);
+  font-size:var(--text-base);
+  line-height:1.6;
+  color:var(--ink-900);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+img,svg{display:block;max-width:100%;}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+input,textarea,select{font:inherit;color:inherit;}
+a{color:inherit;}
+ul,ol{list-style:none;}
+table{border-collapse:collapse;width:100%;}
+h1,h2,h3,h4{font-weight:600;text-wrap:balance;}
+p{text-wrap:pretty;}
+:focus-visible{outline:2.5px solid var(--accent-500);outline-offset:2px;border-radius:4px;}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+
+.skip-link{
+  position:absolute; left:-999px; top:0; z-index:var(--z-toast);
+  background:var(--accent-700); color:#fff; padding:.75rem 1.25rem; border-radius:0 0 var(--radius-sm) 0;
+  font-weight:600; font-size:var(--text-sm);
+}
+.skip-link:focus{left:0;}
+</style>
+</head>
+<body>
+<style id="style-layout">
+/* ============================================================
+   LAYOUT SHELL
+   ============================================================ */
+.app-shell{min-height:100vh;display:flex;flex-direction:column;}
+
+.topbar{
+  position:sticky; top:0; z-index:var(--z-sticky);
+  height:var(--topbar-h); background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:1rem; padding:0 1.25rem;
+}
+.topbar .brand{display:flex; align-items:center; gap:.65rem; font-weight:600; font-size:var(--text-md); white-space:nowrap;}
+.topbar .brand-mark{
+  width:34px;height:34px;border-radius:9px;background:var(--accent-700);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:var(--text-sm);font-weight:700;flex:none;
+}
+.topbar .brand-sub{font-size:var(--text-xs); color:var(--ink-500); font-weight:500;}
+.topbar-meta{display:flex; gap:.5rem; margin-left:auto; align-items:center;}
+.menu-toggle{display:none; width:38px;height:38px;border-radius:var(--radius-sm); align-items:center;justify-content:center;}
+.menu-toggle:hover{background:var(--surface-2);}
+
+.layout{flex:1; display:flex; align-items:flex-start;}
+
+.sidenav{
+  position:sticky; top:var(--topbar-h); align-self:flex-start;
+  width:var(--sidenav-w); flex:none; height:calc(100vh - var(--topbar-h));
+  background:var(--surface-2); border-right:1px solid var(--border);
+  overflow-y:auto; padding:1.25rem .75rem 2rem;
+}
+.sidenav-title{font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.06em; color:var(--ink-400); font-weight:600; padding:.25rem .75rem .6rem;}
+.sidenav-list{display:flex; flex-direction:column; gap:2px;}
+.sidenav-link{
+  display:flex; align-items:center; gap:.65rem; padding:.55rem .75rem; border-radius:var(--radius-sm);
+  font-size:var(--text-sm); color:var(--ink-700); font-weight:500; transition:background var(--dur-fast) var(--ease-out-quart), color var(--dur-fast);
+}
+.sidenav-link:hover{background:var(--ink-100); color:var(--ink-900);}
+.sidenav-link.active{background:var(--accent-100); color:var(--accent-700); font-weight:600;}
+.sidenav-num{
+  width:22px;height:22px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border-strong);
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--ink-500);flex:none;
+  transition:all var(--dur-fast) var(--ease-out-quart);
+}
+.sidenav-link.active .sidenav-num{border-color:var(--accent-500); color:var(--accent-700); background:#fff;}
+.sidenav-link.done .sidenav-num{background:var(--success-500); border-color:var(--success-500); color:#fff;}
+.sidenav-link.done .sidenav-num::after{content:"✓"; font-size:11px;}
+.sidenav-link.done .sidenav-num span{display:none;}
+.sidenav-label{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sidenav-alert{width:8px;height:8px;border-radius:50%;background:var(--danger-500); flex:none; box-shadow:0 0 0 3px var(--danger-100);}
+
+.sidenav-progress{margin:1rem .75rem 1.25rem; padding-top:1rem; border-top:1px solid var(--border);}
+.progress-track{height:6px;background:var(--ink-100); border-radius:99px; overflow:hidden;}
+.progress-fill{height:100%; background:var(--accent-500); border-radius:99px; transition:width var(--dur-slow) var(--ease-out-quart); width:0%;}
+.progress-label{font-size:var(--text-xs); color:var(--ink-500); margin-top:.4rem; font-variant-numeric:tabular-nums;}
+
+.main{flex:1; min-width:0; padding:1.75rem 2rem calc(var(--statusbar-h) + 3rem);}
+.main-inner{max-width:840px; margin:0 auto; display:flex; flex-direction:column; gap:1.25rem;}
+
+.statusbar{
+  position:sticky; bottom:0; z-index:var(--z-sticky); height:var(--statusbar-h);
+  background:var(--ink-900); color:#fff; display:flex; align-items:center; gap:1.25rem;
+  padding:0 1.25rem; box-shadow:0 -6px 24px rgba(18,21,28,.18);
+}
+.statusbar-metric{display:flex; flex-direction:column; gap:1px;}
+.statusbar-metric .label{font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:rgba(255,255,255,.55); font-weight:600;}
+.statusbar-metric .value{font-family:var(--font-mono); font-size:var(--text-md); font-weight:600; font-variant-numeric:tabular-nums;}
+.statusbar-divider{width:1px; height:28px; background:rgba(255,255,255,.14);}
+.statusbar-light{display:flex; align-items:center; gap:.5rem; font-size:var(--text-sm); font-weight:600;}
+.statusbar-dot{width:11px;height:11px;border-radius:50%; box-shadow:0 0 0 3px rgba(255,255,255,.12);}
+.statusbar-actions{display:flex; gap:.5rem; margin-left:auto;}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+.page-title{font-size:var(--text-2xl); letter-spacing:-.01em; color:var(--ink-900);}
+.page-sub{font-size:var(--text-base); color:var(--ink-500); margin-top:.35rem;}
+.section-eyebrow{font-family:var(--font-mono); font-size:var(--text-xs); color:var(--accent-600); font-weight:600;}
+h2.section-title{font-size:var(--text-xl); color:var(--ink-900); margin-top:.15rem;}
+h3.sub-title{font-size:var(--text-md); color:var(--ink-900); font-weight:600;}
+.hint{font-size:var(--text-sm); color:var(--ink-500); line-height:1.55;}
+.hint strong{color:var(--ink-700); font-weight:600;}
+.mono{font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
+  height:38px; padding:0 1rem; border-radius:var(--radius-sm); font-size:var(--text-sm); font-weight:600;
+  transition:background var(--dur-fast) var(--ease-out-quart), border-color var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast);
+  white-space:nowrap; border:1px solid transparent;
+}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--accent-600); color:#fff;}
+.btn-primary:hover{background:var(--accent-700);}
+.btn-primary:focus-visible{box-shadow:0 0 0 3px var(--accent-100);}
+.btn-ghost-light{background:rgba(255,255,255,.08); color:#fff; border-color:rgba(255,255,255,.18);}
+.btn-ghost-light:hover{background:rgba(255,255,255,.16);}
+.btn-outline{background:var(--surface); color:var(--ink-700); border-color:var(--border-strong);}
+.btn-outline:hover{background:var(--surface-2); border-color:var(--ink-400);}
+.btn-text{color:var(--accent-600); height:auto; padding:.25rem .35rem;}
+.btn-text:hover{color:var(--accent-700); text-decoration:underline;}
+.btn-danger-text{color:var(--danger-500); height:auto; padding:.25rem .35rem; font-size:var(--text-xs);}
+.btn-danger-text:hover{color:var(--danger-700);}
+.btn-sm{height:32px; padding:0 .75rem; font-size:var(--text-xs);}
+.btn[disabled]{opacity:.45; cursor:not-allowed;}
+.btn-icon{width:38px; padding:0; flex:none;}
+
+/* ============================================================
+   FORM CONTROLS
+   ============================================================ */
+.field{display:flex; flex-direction:column; gap:.4rem;}
+.field-label{font-size:var(--text-sm); font-weight:600; color:var(--ink-700); display:flex; align-items:center; gap:.4rem;}
+.field-label .req{color:var(--danger-500);}
+.field-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;}
+
+input[type=text],input[type=number],input[type=date],textarea,select{
+  width:100%; background:var(--surface); border:1.5px solid var(--border-strong); border-radius:var(--radius-sm);
+  padding:.6rem .75rem; font-size:var(--text-base); color:var(--ink-900);
+  transition:border-color var(--dur-fast) var(--ease-out-quart), box-shadow var(--dur-fast);
+}
+textarea{resize:vertical; min-height:76px; line-height:1.55;}
+input::placeholder,textarea::placeholder{color:var(--ink-300);}
+input:hover,textarea:hover,select:hover{border-color:var(--ink-400);}
+input:focus,textarea:focus,select:focus{outline:none; border-color:var(--accent-500); box-shadow:0 0 0 3.5px var(--accent-100);}
+input:disabled,textarea:disabled{background:var(--surface-2); color:var(--ink-400); cursor:not-allowed;}
+input.err,textarea.err{border-color:var(--danger-500);}
+select{appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235B6472' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .75rem center; padding-right:2rem;}
+
+.input-suffix-group{display:flex; align-items:stretch;}
+.input-suffix-group input{border-radius:var(--radius-sm) 0 0 var(--radius-sm); border-right:none;}
+.input-suffix{
+  display:flex; align-items:center; padding:0 .75rem; background:var(--surface-2); color:var(--ink-500);
+  border:1.5px solid var(--border-strong); border-radius:0 var(--radius-sm) var(--radius-sm) 0; font-size:var(--text-sm); font-weight:500; white-space:nowrap;
+}
+
+.date-trio{display:grid; grid-template-columns:1fr 1fr 1fr; gap:.4rem;}
+
+/* checkbox / radio -- native inputs, custom paint, no reinvented affordances */
+.opt-row{display:flex; align-items:flex-start; gap:.6rem; padding:.55rem .65rem; border-radius:var(--radius-sm); cursor:pointer; transition:background var(--dur-fast);}
+.opt-row:hover{background:var(--surface-2);}
+.opt-row input[type=checkbox],.opt-row input[type=radio]{
+  width:19px; height:19px; flex:none; margin-top:1px; accent-color:var(--accent-600); cursor:pointer;
+}
+.opt-row .opt-text{font-size:var(--text-base); color:var(--ink-800,var(--ink-900)); line-height:1.5;}
+.opt-hint{display:block; font-size:var(--text-xs); color:var(--ink-400); line-height:1.5; margin-top:.15rem;}
+.opt-row input:disabled ~ .opt-text{color:var(--ink-400);}
+.opt-inline-input{margin-left:.35rem; flex:1; min-width:120px;}
+
+.yn-pair{display:flex; gap:1.25rem;}
+.yn-pair label{display:flex; align-items:center; gap:.4rem; font-size:var(--text-sm); font-weight:500; cursor:pointer;}
+.yn-pair input{width:18px;height:18px;accent-color:var(--accent-600);}
+
+.chip-group{display:flex; flex-wrap:wrap; gap:.5rem;}
+.chip-radio{position:relative;}
+.chip-radio input{position:absolute; opacity:0; width:100%; height:100%; cursor:pointer; margin:0;}
+.chip-radio span{
+  display:flex; align-items:center; gap:.4rem; padding:.5rem .9rem; border-radius:99px; border:1.5px solid var(--border-strong);
+  font-size:var(--text-sm); font-weight:600; color:var(--ink-600,var(--ink-700)); background:var(--surface); transition:all var(--dur-fast) var(--ease-out-quart);
+}
+.chip-radio input:checked ~ span{background:var(--accent-600); border-color:var(--accent-600); color:#fff;}
+.chip-radio input:focus-visible ~ span{outline:2.5px solid var(--accent-500); outline-offset:2px;}
+</style>
+<style id="style-components">
+/* ============================================================
+   CARDS / PANELS
+   ============================================================ */
+.panel{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+  padding:1.75rem; scroll-margin-top:calc(var(--topbar-h) + 1rem);
+}
+.panel-head{display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1.25rem;}
+.panel-head-text{display:flex; flex-direction:column; gap:.3rem;}
+.panel-badge{flex:none;}
+.subpanel{background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-md); padding:1.1rem 1.25rem;}
+.divider{height:1px; background:var(--border); margin:1.35rem 0;}
+.stack{display:flex; flex-direction:column; gap:1rem;}
+.stack-sm{display:flex; flex-direction:column; gap:.6rem;}
+
+/* ============================================================
+   BADGES / TAGS
+   ============================================================ */
+.badge{display:inline-flex; align-items:center; gap:.35rem; padding:.3rem .65rem; border-radius:99px; font-size:var(--text-xs); font-weight:700; letter-spacing:.01em;}
+.badge-neutral{background:var(--ink-100); color:var(--ink-600,var(--ink-700));}
+.badge-success{background:var(--success-100); color:var(--success-700); border:1px solid var(--success-border);}
+.badge-warning{background:var(--warning-100); color:var(--warning-700); border:1px solid var(--warning-border);}
+.badge-danger{background:var(--danger-100); color:var(--danger-700); border:1px solid var(--danger-border);}
+.badge-accent{background:var(--accent-100); color:var(--accent-700);}
+.count-pill{
+  display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px;
+  border-radius:99px; background:var(--ink-100); color:var(--ink-600,var(--ink-700)); font-size:11px; font-weight:700;
+}
+
+/* ============================================================
+   ALERT BANNERS
+   ============================================================ */
+.banner{
+  display:flex; gap:.85rem; padding:1rem 1.15rem; border-radius:var(--radius-md); border:1.5px solid; align-items:flex-start;
+}
+.banner-icon{font-size:1.35rem; flex:none; line-height:1;}
+.banner-body{flex:1; font-size:var(--text-sm); line-height:1.6;}
+.banner-title{font-weight:700; font-size:var(--text-base); margin-bottom:.2rem; display:block;}
+.banner-info{background:var(--accent-50); border-color:var(--accent-100); color:var(--accent-900);}
+.banner-info .banner-title{color:var(--accent-700);}
+.banner-warning{background:var(--warning-100); border-color:var(--warning-border); color:#5c3f07;}
+.banner-warning .banner-title{color:var(--warning-700);}
+.banner-danger{background:var(--danger-100); border-color:var(--danger-border); color:#6e0f0f;}
+.banner-danger .banner-title{color:var(--danger-700);}
+
+.sticky-alert{
+  position:sticky; top:calc(var(--topbar-h) + 12px); z-index:8;
+  animation:slideDown var(--dur-slow) var(--ease-out-quart);
+}
+@keyframes slideDown{from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:translateY(0);}}
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+.table-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius-md);}
+table.dt{font-size:var(--text-sm);}
+table.dt thead th{
+  background:var(--surface-2); color:var(--ink-600,var(--ink-700)); font-weight:700; font-size:var(--text-xs);
+  text-transform:uppercase; letter-spacing:.03em; padding:.7rem .85rem; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap;
+}
+table.dt tbody td{padding:.65rem .85rem; border-bottom:1px solid var(--border); vertical-align:middle;}
+table.dt tbody tr:last-child td{border-bottom:none;}
+table.dt tbody tr:hover{background:var(--accent-50);}
+table.dt td input,table.dt td select{font-size:var(--text-sm); padding:.45rem .6rem;}
+table.dt td.num{text-align:right; font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
+table.dt td.center{text-align:center;}
+.row-remove{color:var(--ink-400); width:30px;height:30px;border-radius:var(--radius-sm); display:inline-flex;align-items:center;justify-content:center;}
+.row-remove:hover{color:var(--danger-500); background:var(--danger-100);}
+.add-row-btn{margin-top:.75rem;}
+
+/* ============================================================
+   TRAFFIC LIGHT
+   ============================================================ */
+.light-grid{display:grid; grid-template-columns:1fr; gap:.75rem;}
+.light-card{
+  display:flex; gap:1rem; align-items:flex-start; padding:1.1rem 1.25rem; border-radius:var(--radius-md);
+  border:1.5px solid var(--border); background:var(--surface); cursor:pointer; transition:all var(--dur-base) var(--ease-out-quart);
+  position:relative;
+}
+.light-card:hover{border-color:var(--border-strong); box-shadow:var(--shadow-sm);}
+.light-card input{position:absolute; opacity:0; inset:0; cursor:pointer; margin:0;}
+.light-dot{width:26px;height:26px;border-radius:50%; flex:none; margin-top:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);}
+.light-card.green .light-dot{background:var(--tl-green);}
+.light-card.yellow .light-dot{background:var(--tl-yellow);}
+.light-card.red .light-dot{background:var(--tl-red);}
+.light-text-title{font-weight:700; font-size:var(--text-base); margin-bottom:.25rem;}
+.light-text-desc{font-size:var(--text-xs); color:var(--ink-500); line-height:1.55;}
+.light-card.selected{border-color:var(--accent-500); box-shadow:0 0 0 3.5px var(--accent-100);}
+.light-card.suggested::after{
+  content:"ระบบแนะนำ"; position:absolute; top:-9px; right:14px; background:var(--accent-600); color:#fff;
+  font-size:10px; font-weight:700; padding:2px 8px; border-radius:99px;
+}
+.reason-list{display:flex; flex-direction:column; gap:.4rem; margin-top:.6rem;}
+.reason-item{display:flex; gap:.5rem; font-size:var(--text-xs); color:var(--ink-600,var(--ink-700)); line-height:1.5;}
+.reason-item .dot{width:5px;height:5px;border-radius:50%; background:var(--ink-400); margin-top:.5rem; flex:none;}
+
+/* ============================================================
+   CALC SUMMARY
+   ============================================================ */
+.calc-line{display:flex; justify-content:space-between; align-items:center; padding:.55rem 0; border-bottom:1px dashed var(--border); font-size:var(--text-sm);}
+.calc-line:last-of-type{border-bottom:none;}
+.calc-line .amt{font-family:var(--font-mono); font-weight:600; font-variant-numeric:tabular-nums;}
+.calc-line.muted{color:var(--ink-400); text-decoration:line-through;}
+.calc-total{
+  display:flex; justify-content:space-between; align-items:baseline; padding-top:1rem; margin-top:.5rem; border-top:2px solid var(--ink-900);
+}
+.calc-total .amt{font-family:var(--font-mono); font-size:var(--text-xl); font-weight:700; color:var(--accent-700);}
+.tier-highlight{background:var(--accent-50) !important;}
+.tier-highlight td{font-weight:700; color:var(--accent-700);}
+
+/* ============================================================
+   PROGRESS / TOAST / MODAL BACKDROP
+   ============================================================ */
+.toast-region{position:fixed; bottom:calc(var(--statusbar-h) + 16px); right:16px; z-index:var(--z-toast); display:flex; flex-direction:column; gap:.5rem; align-items:flex-end;}
+.toast{
+  background:var(--ink-900); color:#fff; padding:.75rem 1.1rem; border-radius:var(--radius-md); font-size:var(--text-sm);
+  box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:.5rem; animation:toastIn var(--dur-slow) var(--ease-out-quart);
+}
+@keyframes toastIn{from{opacity:0; transform:translateY(8px) scale(.97);} to{opacity:1; transform:translateY(0) scale(1);}}
+.backdrop{position:fixed; inset:0; background:rgba(18,21,28,.45); z-index:var(--z-backdrop); backdrop-filter:blur(2px); animation:fadeIn var(--dur-base) var(--ease-out-quart);}
+@keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+.confirm-box{
+  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:var(--z-modal);
+  background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); padding:1.5rem; width:min(380px,90vw);
+  animation:popIn var(--dur-base) var(--ease-out-quart);
+}
+@keyframes popIn{from{opacity:0; transform:translate(-50%,-48%) scale(.96);} to{opacity:1; transform:translate(-50%,-50%) scale(1);}}
+
+/* ============================================================
+   APP LOAD
+   ============================================================ */
+.app-shell{opacity:0; animation:appIn 320ms var(--ease-out-quart) forwards;}
+@keyframes appIn{to{opacity:1;}}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:960px){
+  .menu-toggle{display:inline-flex;}
+  .sidenav{
+    position:fixed; left:0; top:var(--topbar-h); z-index:var(--z-dropdown); box-shadow:var(--shadow-lg);
+    transform:translateX(-100%); transition:transform var(--dur-slow) var(--ease-out-quart);
+  }
+  .sidenav.open{transform:translateX(0);}
+  .main{padding:1.25rem 1rem calc(var(--statusbar-h) + 2rem);}
+  .statusbar{gap:.75rem; padding:0 .85rem;}
+  .statusbar-actions .btn span.full{display:none;}
+  .field-row{grid-template-columns:1fr;}
+}
+@media (max-width:560px){
+  .statusbar-metric.hide-sm{display:none;}
+  .date-trio{grid-template-columns:1fr 1fr 1fr;}
+  .panel{padding:1.25rem;}
+}
+
+/* ============================================================
+   SETTINGS MODAL
+   ============================================================ */
+.settings-box{
+  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:var(--z-modal);
+  background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); padding:1.75rem;
+  width:min(560px,92vw); max-height:85vh; overflow:auto;
+  animation:popIn var(--dur-base) var(--ease-out-quart);
+}
+.settings-section-label{
+  font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:.04em;
+  color:var(--ink-400); margin:1.25rem 0 .6rem;
+}
+.settings-section-label:first-of-type{margin-top:0;}
+.settings-row{display:grid; grid-template-columns:150px 1fr; gap:.75rem; align-items:center; margin-bottom:.65rem;}
+.settings-row span{font-size:var(--text-sm); color:var(--ink-700); font-weight:500;}
+.settings-hint{font-size:var(--text-xs); color:var(--ink-400); margin:.35rem 0 1rem; line-height:1.5;}
+.logo-upload-row{display:flex; align-items:center; gap:.65rem; flex-wrap:wrap;}
+.logo-preview{
+  width:52px; height:52px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2);
+  display:flex; align-items:center; justify-content:center; overflow:hidden; flex:none;
+  font-size:var(--text-xs); color:var(--ink-400);
+}
+.logo-preview img{width:100%; height:100%; object-fit:contain;}
+.color-swatches{display:flex; gap:.5rem; flex-wrap:wrap;}
+.color-swatch{
+  width:32px; height:32px; border-radius:99px; border:2px solid transparent; cursor:pointer; padding:0;
+  transition:transform var(--dur-fast) var(--ease-out-quart), border-color var(--dur-fast) var(--ease-out-quart);
+}
+.color-swatch:hover{transform:scale(1.1);}
+.color-swatch.selected{border-color:var(--ink-900); box-shadow:0 0 0 2px #fff inset;}
+.color-swatch:focus-visible{outline:2.5px solid var(--ink-900); outline-offset:2px;}
+.settings-actions{display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--border); flex-wrap:wrap;}
+.settings-actions-left{display:flex; gap:.5rem; flex-wrap:wrap;}
+.settings-actions-right{display:flex; gap:.5rem;}
+
+/* ============================================================
+   PRINT REPORT (memo layout — สร้างและอัปเดตเนื้อหาโดย renderPrintReport())
+   ซ่อนตลอดเวลาบนหน้าจอ แสดงเฉพาะตอนพิมพ์/บันทึกเป็น PDF
+   ============================================================ */
+.print-report{display:none;}
+.pr-letterhead{display:flex; align-items:center; gap:.85rem; border-bottom:2px solid #12151c; padding-bottom:10px; margin-bottom:14px;}
+.pr-logo{width:44px; height:44px; object-fit:contain; flex:none;}
+.pr-org-name{font-size:13pt; font-weight:700;}
+.pr-org-addr{font-size:8.5pt; color:#5b6472;}
+.pr-doc-title{font-size:15pt; font-weight:700; text-align:center; margin:6px 0 2px;}
+.pr-doc-sub{font-size:9pt; color:#5b6472; text-align:center; margin-bottom:14px;}
+.pr-meta-grid{display:grid; grid-template-columns:1fr 1fr; gap:2px 18px; font-size:9.5pt; margin-bottom:14px; border:1px solid #ccc; padding:8px 12px; border-radius:4px;}
+.pr-meta-grid div{display:flex; justify-content:space-between; gap:8px; border-bottom:1px dotted #ddd; padding:2px 0;}
+.pr-meta-grid b{font-weight:600; text-align:right;}
+.pr-section{margin-bottom:12px; break-inside:avoid;}
+.pr-section-title{font-size:10.5pt; font-weight:700; background:#eceef2; padding:4px 8px; margin-bottom:5px; border-radius:3px;}
+.pr-kv{display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:9.5pt; padding:0 4px; margin:0;}
+.pr-kv dt{color:#5b6472; white-space:nowrap;}
+.pr-kv dd{margin:0; font-weight:500;}
+.pr-empty-note{font-size:9pt; color:#7c8494; font-style:italic; padding:2px 4px;}
+table.pr-table{width:100%; border-collapse:collapse; font-size:9pt; margin-top:2px;}
+table.pr-table th, table.pr-table td{border:1px solid #ccc; padding:4px 7px; text-align:left;}
+table.pr-table th{background:#eceef2; font-weight:600;}
+table.pr-table td.num{text-align:right; font-variant-numeric:tabular-nums;}
+table.pr-table tr.total-row td{font-weight:700; border-top:2px solid #12151c;}
+.pr-light-box{display:flex; align-items:flex-start; gap:10px; padding:10px 14px; border-radius:6px; border:1.5px solid; margin-bottom:6px;}
+.pr-light-dot{width:14px; height:14px; border-radius:99px; flex:none; margin-top:2px;}
+.pr-light-box.green{background:#e3f6ea; border-color:#a9ddbb;} .pr-light-box.green .pr-light-dot{background:#1e9350;}
+.pr-light-box.yellow{background:#fdf3dc; border-color:#f0ce83;} .pr-light-box.yellow .pr-light-dot{background:#c6860e;}
+.pr-light-box.red{background:#fbe7e7; border-color:#f0b4b4;} .pr-light-box.red .pr-light-dot{background:#d62b2b;}
+.pr-light-title{font-weight:700; font-size:10.5pt;}
+.pr-reasons{font-size:9pt; margin:0; padding-left:16px;}
+.pr-reasons li{margin-bottom:2px;}
+.pr-sign-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-top:16px;}
+.pr-sign-box{font-size:9pt; text-align:center;}
+.pr-sign-line{border-bottom:1px solid #12151c; height:34px; margin-bottom:4px;}
+.pr-sign-role{color:#5b6472; font-size:8.5pt;}
+.pr-footer{margin-top:16px; padding-top:8px; border-top:1px solid #ccc; font-size:7.5pt; color:#7c8494; display:flex; justify-content:space-between; gap:10px;}
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+@media print{
+  @page{ size:A4; margin:14mm 12mm; }
+  .app-shell{display:none !important;}
+  .toast-region{display:none !important;}
+  body{background:#fff;}
+  .print-report{display:block;}
+  a[href]::after{content:"";}
+}
+</style>
+<div class="app-shell">
+<a class="skip-link" href="#main">ข้ามไปเนื้อหาหลัก</a>
+
+<header class="topbar">
+  <button class="menu-toggle" id="menuToggle" aria-label="เปิดเมนู" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+  <div class="brand">
+    <div class="brand-mark" id="brandMark">RA</div>
+    <div>
+      <div>ระบบประเมินความเสี่ยงก่อนการเลิกจ้าง</div>
+      <div class="brand-sub" id="brandOrgLine">Pre-Termination Risk Assessment · Template กลาง</div>
+    </div>
+  </div>
+  <div class="topbar-meta">
+    <button class="btn btn-outline btn-sm" id="btnSettings" title="ตั้งค่าระบบ">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" stroke="currentColor" stroke-width="1.4"/><path d="M16.2 12.5a1.4 1.4 0 00.28 1.54l.05.05a1.7 1.7 0 11-2.4 2.4l-.05-.05a1.4 1.4 0 00-1.54-.28 1.4 1.4 0 00-.85 1.28V17.6a1.7 1.7 0 01-3.4 0v-.08a1.4 1.4 0 00-.92-1.28 1.4 1.4 0 00-1.54.28l-.05.05a1.7 1.7 0 11-2.4-2.4l.05-.05a1.4 1.4 0 00.28-1.54 1.4 1.4 0 00-1.28-.85H2.4a1.7 1.7 0 010-3.4h.08a1.4 1.4 0 001.28-.92 1.4 1.4 0 00-.28-1.54l-.05-.05a1.7 1.7 0 112.4-2.4l.05.05a1.4 1.4 0 001.54.28h.06a1.4 1.4 0 00.85-1.28V2.4a1.7 1.7 0 013.4 0v.08a1.4 1.4 0 00.85 1.28h.06a1.4 1.4 0 001.54-.28l.05-.05a1.7 1.7 0 112.4 2.4l-.05.05a1.4 1.4 0 00-.28 1.54v.06a1.4 1.4 0 001.28.85h.17a1.7 1.7 0 010 3.4h-.08a1.4 1.4 0 00-1.27.85z" stroke="currentColor" stroke-width="1.1"/></svg>
+      ตั้งค่า
+    </button>
+    <button class="btn btn-outline btn-sm" id="btnMyCases" title="เคสที่บันทึกไว้ในเครื่องนี้">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 4.5A1.5 1.5 0 013.5 3h3l1.5 2h4.5A1.5 1.5 0 0114 6.5v5A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5v-7z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      เคสของฉัน <span class="count-pill" id="myCasesCount" hidden>0</span>
+    </button>
+    <button class="btn btn-outline btn-sm" id="btnNewCase" title="เริ่มเคสใหม่">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      เคสใหม่
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="sidenav" id="sidenav" aria-label="หมวดในแบบประเมิน">
+  <div class="sidenav-title">8 หมวดการประเมิน</div>
+  <div class="sidenav-list" id="sidenavList">
+    <!-- generated + hydrated by JS, static fallback below for no-JS -->
+    <a class="sidenav-link" href="#sec-1" data-sec="1"><span class="sidenav-num"><span>1</span></span><span class="sidenav-label">ข้อมูลพื้นฐาน</span></a>
+    <a class="sidenav-link" href="#sec-2" data-sec="2"><span class="sidenav-num"><span>2</span></span><span class="sidenav-label">สถานะคุ้มครองพิเศษ</span><span class="sidenav-alert" id="navAlert2" hidden></span></a>
+    <a class="sidenav-link" href="#sec-3" data-sec="3"><span class="sidenav-num"><span>3</span></span><span class="sidenav-label">เหตุ+หลักฐาน</span></a>
+    <a class="sidenav-link" href="#sec-4" data-sec="4"><span class="sidenav-num"><span>4</span></span><span class="sidenav-label">ประวัติดำเนินการ</span></a>
+    <a class="sidenav-link" href="#sec-5" data-sec="5"><span class="sidenav-num"><span>5</span></span><span class="sidenav-label">คำนวณภาระเงิน</span></a>
+    <a class="sidenav-link" href="#sec-6" data-sec="6"><span class="sidenav-num"><span>6</span></span><span class="sidenav-label">Red Flags</span></a>
+    <a class="sidenav-link" href="#sec-7" data-sec="7"><span class="sidenav-num"><span>7</span></span><span class="sidenav-label">สัญญาณไฟสรุปผล</span></a>
+    <a class="sidenav-link" href="#sec-8" data-sec="8"><span class="sidenav-num"><span>8</span></span><span class="sidenav-label">ช่องลงนาม</span></a>
+  </div>
+  <div class="sidenav-progress">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">กรอกแล้ว 0%</div>
+  </div>
+</nav>
+
+<main class="main" id="main">
+<div class="main-inner">
+
+  <div class="stack-sm" style="margin-bottom:.25rem;">
+    <h1 class="page-title">แบบประเมินความเสี่ยงก่อนการเลิกจ้าง</h1>
+    <p class="page-sub">กรอกข้อมูลตามข้อเท็จจริง ระบบจะคำนวณภาระเงินและประเมินสัญญาณความเสี่ยงให้อัตโนมัติ — ใช้ 1 ฟอร์มต่อพนักงาน 1 คน</p>
+  </div>
+
+  <div class="banner banner-info">
+    <div class="banner-icon">&#9432;</div>
+    <div class="banner-body">
+      <span class="banner-title">วิธีใช้งาน</span>
+      ฝ่าย HR กรอกข้อ 1-6 ให้ครบ ระบบจะประมวลผลสัญญาณเตือนอัตโนมัติ จากนั้นส่งต่อให้ฝ่ายกฎหมายทบทวนและยืนยันผลในข้อ 7 ก่อนลงนามในข้อ 8 — เอกสารนี้เป็นเครื่องมือช่วยประเมินเบื้องต้น ไม่ทดแทนดุลพินิจทางกฎหมายเฉพาะกรณีที่ซับซ้อน
+    </div>
+  </div>
+
+  <div id="alertZone"></div>
+
+  <!-- ============================================================ SECTION 1 -->
+  <section class="panel" id="sec-1">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 1</span>
+        <h2 class="section-title">ข้อมูลพื้นฐาน</h2>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="f_caseNo">เลขที่เอกสาร/Case No.</label><input type="text" id="f_caseNo" placeholder="เช่น HR-2026-014"></div>
+        <div class="field"><label class="field-label" for="f_company">ชื่อบริษัท/องค์กร</label><input type="text" id="f_company" placeholder="ชื่อบริษัท"></div>
+        <div class="field"><label class="field-label" for="f_caseDate">วันที่เปิดเคส</label><input type="date" id="f_caseDate"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="f_empName">ชื่อ-นามสกุลพนักงาน <span class="req">*</span></label><input type="text" id="f_empName"></div>
+        <div class="field"><label class="field-label" for="f_empCode">รหัสพนักงาน</label><input type="text" id="f_empCode"></div>
+        <div class="field"><label class="field-label" for="f_position">ตำแหน่ง</label><input type="text" id="f_position"></div>
+        <div class="field"><label class="field-label" for="f_dept">ฝ่าย/แผนก</label><input type="text" id="f_dept"></div>
+        <div class="field"><label class="field-label" for="f_manager">ผู้บังคับบัญชาโดยตรง</label><input type="text" id="f_manager"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="f_startDate">วันที่เริ่มงาน <span class="req">*</span></label><input type="date" id="f_startDate"></div>
+        <div class="field"><label class="field-label" for="f_endDate">วันที่คาดว่าจะเลิกจ้าง <span class="req">*</span></label><input type="date" id="f_endDate"></div>
+        <div class="field">
+          <label class="field-label">อายุงาน ณ วันที่ประเมิน (คำนวณอัตโนมัติ)</label>
+          <div class="subpanel" style="padding:.6rem .85rem;"><span class="mono" id="tenureDisplay" style="font-weight:700; color:var(--accent-700);">— กรอกวันที่ก่อน —</span></div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="f_wage">ค่าจ้างอัตราสุดท้าย (ต่อเดือน) <span class="req">*</span></label>
+          <div class="input-suffix-group"><input type="number" id="f_wage" min="0" step="1" placeholder="0"><span class="input-suffix">บาท/เดือน</span></div>
+        </div>
+        <div class="field"><label class="field-label" for="f_allowance">เงินประจำตำแหน่ง/ค่าตอบแทนอื่นที่ถือเป็นค่าจ้าง</label>
+          <div class="input-suffix-group"><input type="number" id="f_allowance" min="0" step="1" placeholder="0"><span class="input-suffix">บาท/เดือน</span></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">ประเภทสัญญาจ้าง</label>
+          <div class="chip-group">
+            <label class="chip-radio"><input type="radio" name="contractType" value="permanent" checked><span>ไม่มีกำหนดระยะเวลา (ประจำ)</span></label>
+            <label class="chip-radio"><input type="radio" name="contractType" value="fixed"><span>มีกำหนดระยะเวลา (รายปี/โครงการ)</span></label>
+          </div>
+        </div>
+        <div class="field" id="contractExpiryField" hidden>
+          <label class="field-label" for="f_contractExpiry">วันครบกำหนดสัญญาฉบับปัจจุบัน</label>
+          <input type="date" id="f_contractExpiry">
+        </div>
+      </div>
+      <div class="banner banner-warning" id="fixedTermNote" hidden>
+        <div class="banner-icon">&#9888;</div>
+        <div class="banner-body">สัญญาจ้างรายปีที่มีลักษณะเป็นงานปกติต่อเนื่องของธุรกิจ (มิใช่งานเฉพาะโครงการที่มีกำหนดวันแล้วเสร็จแน่นอนตามข้อยกเว้นกฎหมาย) หากไม่ต่อสัญญาเมื่อครบกำหนด กฎหมายถือเป็น "การเลิกจ้าง" ตาม <strong>มาตรา 118 วรรคท้าย พ.ร.บ.คุ้มครองแรงงาน</strong> ต้องประเมินภาระค่าชดเชยเช่นเดียวกับพนักงานประจำ — ห้ามสันนิษฐานว่าครบสัญญาแล้วไม่ต้องจ่ายโดยอัตโนมัติ</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">ถือใบอนุญาตทำงาน (Work Permit)</label>
+          <div class="chip-group">
+            <label class="chip-radio"><input type="radio" name="workPermit" value="no" checked><span>ไม่ใช่ / พนักงานไทย</span></label>
+            <label class="chip-radio"><input type="radio" name="workPermit" value="yes"><span>ใช่ — ถือ Work Permit</span></label>
+          </div>
+        </div>
+        <div class="field" id="wpExpiryField" hidden><label class="field-label" for="f_wpExpiry">วันหมดอายุใบอนุญาตทำงาน</label><input type="date" id="f_wpExpiry"></div>
+      </div>
+      <div class="banner banner-warning" id="wpNote" hidden>
+        <div class="banner-icon">&#9888;</div>
+        <div class="banner-body"><strong>ลูกจ้างต่างชาติ:</strong> เมื่อเลิกจ้าง นายจ้างต้อง<strong>แจ้งนายทะเบียน/กรมการจัดหางานภายใน 15 วัน</strong>นับแต่วันที่ลูกจ้างออกจากงาน (พ.ร.ก.การบริหารจัดการการทำงานของคนต่างด้าว) — สิทธิค่าชดเชย/บอกกล่าวล่วงหน้าตามกฎหมายแรงงานไทยคุ้มครองลูกจ้างต่างชาติเช่นเดียวกับลูกจ้างไทยทุกประการ</div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="f_hrName">ผู้กรอกแบบฟอร์ม (HR)</label><input type="text" id="f_hrName"></div>
+        <div class="field"><label class="field-label" for="f_hrDate">วันที่กรอก</label><input type="date" id="f_hrDate"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECTION 2 -->
+  <section class="panel" id="sec-2">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 2</span>
+        <h2 class="section-title">คัดกรองสถานะคุ้มครองพิเศษ</h2>
+        <p class="hint">ติ๊ก "ใช่" ข้อใดข้อหนึ่ง = สัญญาณแดงทันที ระบบจะแจ้งเตือนโดยอัตโนมัติ</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="dt" id="protectionTable">
+        <thead><tr><th style="width:34%">สถานะคุ้มครองพิเศษ</th><th style="width:16%">คำตอบ</th><th>ฐานกฎหมาย</th></tr></thead>
+        <tbody id="protectionTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- ============================================================ SECTION 3 -->
+  <section class="panel" id="sec-3">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 3</span>
+        <h2 class="section-title">เหตุแห่งการเลิกจ้าง และตารางพยานหลักฐาน</h2>
+      </div>
+    </div>
+    <div class="stack">
+      <div>
+        <h3 class="sub-title" style="margin-bottom:.5rem;">3.1 เหตุแห่งการเลิกจ้าง (เลือกได้มากกว่า 1 ข้อ)</h3>
+        <div id="groundsList" class="stack-sm"></div>
+        <div id="groundsNotes" class="stack-sm" style="margin-top:.75rem;"></div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="f_factSummary">รายละเอียดข้อเท็จจริงโดยย่อ</label>
+        <textarea id="f_factSummary" rows="4" placeholder="บรรยายข้อเท็จจริงและลำดับเหตุการณ์โดยย่อ..."></textarea>
+      </div>
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:.5rem;">
+          <h3 class="sub-title">3.2 ตารางพยานหลักฐาน</h3>
+          <span class="badge badge-neutral" id="evidenceProgress">ยังไม่ได้ตรวจ</span>
+        </div>
+        <div class="table-wrap">
+          <table class="dt">
+            <thead><tr><th style="width:46%">รายการหลักฐาน</th><th style="width:20%">สถานะ</th><th>ที่อยู่เอกสาร/หมายเหตุ</th></tr></thead>
+            <tbody id="evidenceTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECTION 4 -->
+  <section class="panel" id="sec-4">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 4</span>
+        <h2 class="section-title">ประวัติการดำเนินการก่อนหน้า</h2>
+      </div>
+    </div>
+    <div class="stack">
+      <div>
+        <h3 class="sub-title" style="margin-bottom:.5rem;">4.1 ผลการประเมินผลงานย้อนหลัง</h3>
+        <div class="table-wrap">
+          <table class="dt">
+            <thead><tr><th style="width:22%">รอบประเมิน</th><th style="width:22%">วันที่</th><th style="width:32%">ผลการประเมิน</th><th>ผู้ประเมิน</th></tr></thead>
+            <tbody>
+              <tr><td>ครั้งล่าสุด</td><td><input type="date" id="f_perf1Date"></td><td><input type="text" id="f_perf1Result" placeholder="เช่น ผ่านเกณฑ์ / ต่ำกว่ามาตรฐาน"></td><td><input type="text" id="f_perf1By"></td></tr>
+              <tr><td>ครั้งก่อนหน้า</td><td><input type="date" id="f_perf2Date"></td><td><input type="text" id="f_perf2Result"></td><td><input type="text" id="f_perf2By"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">4.2 Feedback เป็นลายลักษณ์อักษร</label>
+          <div class="chip-group">
+            <label class="chip-radio"><input type="radio" name="feedbackWritten" value="no" checked><span>ไม่มี</span></label>
+            <label class="chip-radio"><input type="radio" name="feedbackWritten" value="yes"><span>มี</span></label>
+          </div>
+        </div>
+        <div class="field" id="feedbackDateField" hidden><label class="field-label" for="f_feedbackDate">วันที่ล่าสุด</label><input type="date" id="f_feedbackDate"></div>
+      </div>
+
+      <div class="subpanel">
+        <h3 class="sub-title" style="margin-bottom:.75rem;">4.3 แผนพัฒนาผลงาน (Performance Improvement Plan — PIP)</h3>
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label">สถานะ</label>
+            <div class="chip-group">
+              <label class="chip-radio"><input type="radio" name="pipStatus" value="none" checked><span>ไม่มี</span></label>
+              <label class="chip-radio"><input type="radio" name="pipStatus" value="ongoing"><span>อยู่ระหว่างดำเนินการ</span></label>
+              <label class="chip-radio"><input type="radio" name="pipStatus" value="done"><span>ดำเนินการเสร็จแล้ว</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="field-row" id="pipDetailFields" style="margin-top:1rem;" hidden>
+          <div class="field"><label class="field-label" for="f_pipStart">เริ่ม PIP</label><input type="date" id="f_pipStart"></div>
+          <div class="field"><label class="field-label" for="f_pipEnd">สิ้นสุด PIP</label><input type="date" id="f_pipEnd"></div>
+          <div class="field">
+            <label class="field-label">ผลลัพธ์</label>
+            <div class="chip-group">
+              <label class="chip-radio"><input type="radio" name="pipResult" value="pending" checked><span>อยู่ระหว่างประเมินผล</span></label>
+              <label class="chip-radio"><input type="radio" name="pipResult" value="pass"><span>ผ่านเกณฑ์</span></label>
+              <label class="chip-radio"><input type="radio" name="pipResult" value="fail"><span>ไม่ผ่านเกณฑ์</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:.5rem;">
+          <h3 class="sub-title">4.4 หนังสือเตือน</h3>
+          <span class="hint">ระบบคำนวณกรอบ 1 ปีให้อัตโนมัติจากวันที่ออกหนังสือเทียบกับวันที่คาดว่าจะเลิกจ้าง</span>
+        </div>
+        <div class="table-wrap">
+          <table class="dt">
+            <thead><tr><th style="width:6%">#</th><th style="width:16%">วันที่ออก</th><th>เรื่อง/ฐานความผิด</th><th style="width:16%">อยู่ในกรอบ 1 ปี</th><th style="width:10%"></th></tr></thead>
+            <tbody id="warningTbody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-outline btn-sm add-row-btn" id="addWarningRow" type="button">+ เพิ่มหนังสือเตือน</button>
+      </div>
+      <div class="banner banner-warning">
+        <div class="banner-icon">&#9888;</div>
+        <div class="banner-body"><strong>ม.119(4):</strong> หนังสือเตือนมีผลบังคับใช้ได้ไม่เกิน 1 ปีนับแต่วันที่ลูกจ้างกระทำผิด การเลิกจ้างโดยไม่จ่ายค่าชดเชยเพราะทำผิดซ้ำจะอ้างได้ก็ต่อเมื่อเป็นความผิด "เรื่องเดียวกัน" กับที่เคยเตือนไว้ และยังอยู่ในกรอบเวลา 1 ปีเท่านั้น</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECTION 5 -->
+  <section class="panel" id="sec-5">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 5</span>
+        <h2 class="section-title">ตารางคำนวณภาระเงิน</h2>
+        <p class="hint">คำนวณจากอายุงานและค่าจ้างในหมวด 1 โดยอัตโนมัติ ปรับตัวเลขเพิ่มเติมได้ตามข้อเท็จจริง</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div>
+        <h3 class="sub-title" style="margin-bottom:.5rem;">5.1 อัตราค่าชดเชยตามอายุงาน (มาตรา 118 พ.ร.บ.คุ้มครองแรงงาน)</h3>
+        <div class="table-wrap">
+          <table class="dt" id="tierTable">
+            <thead><tr><th>อายุงาน</th><th style="width:30%">อัตราค่าชดเชย</th></tr></thead>
+            <tbody id="tierTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="opt-row" style="background:var(--danger-100); border:1.5px solid var(--danger-border);">
+          <input type="checkbox" id="f_exempt119">
+          <span class="opt-text"><strong>อ้างเหตุยกเว้นตามมาตรา 119 / ป.พ.พ. ม.583</strong> (ไม่ต้องจ่ายค่าชดเชย และไม่ต้องจ่ายสินจ้างแทนการบอกกล่าวล่วงหน้า) — ต้องมีหลักฐานสนับสนุนชัดเจนตามหมวด 3 เท่านั้น</span>
+        </label>
+      </div>
+
+      <div class="subpanel">
+        <h3 class="sub-title" style="margin-bottom:.35rem;">เครื่องช่วยคำนวณวันบอกกล่าวล่วงหน้า (ม.17 / ป.พ.พ. ม.582)</h3>
+        <p class="hint" style="margin-bottom:.85rem;">การบอกกล่าวต้องทำเมื่อถึงหรือก่อนถึงกำหนดจ่ายค่าจ้างคราวใดคราวหนึ่ง เพื่อให้มีผลเลิกสัญญาเมื่อถึงกำหนดจ่ายค่าจ้าง<strong>คราวถัดไป</strong> — กรอกวันที่จะแจ้งและรอบจ่ายค่าจ้าง ระบบจะคำนวณจำนวนวันที่ต้องจ่ายแทนการบอกกล่าวให้</p>
+        <div class="field-row">
+          <div class="field"><label class="field-label" for="f_notifyDate">วันที่จะแจ้งเลิกจ้าง (บอกกล่าว)</label><input type="date" id="f_notifyDate">
+            <span class="hint">เว้นว่าง = ถือว่าแจ้งวันเดียวกับวันเลิกจ้าง (เลิกจ้างทันที)</span>
+          </div>
+          <div class="field"><label class="field-label" for="f_payCycle">รอบการจ่ายค่าจ้าง</label>
+            <select id="f_payCycle">
+              <option value="eom">ทุกสิ้นเดือน</option>
+              <option value="mid_eom">ทุกวันที่ 15 และสิ้นเดือน</option>
+              <option value="custom">ทุกวันที่... ของเดือน (ระบุ)</option>
+            </select>
+          </div>
+          <div class="field" id="payDayField" hidden><label class="field-label" for="f_payDay">วันที่จ่ายค่าจ้าง (1-31)</label>
+            <div class="input-suffix-group"><input type="number" id="f_payDay" min="1" max="31" step="1" value="25"><span class="input-suffix">ของเดือน</span></div>
+          </div>
+        </div>
+        <div class="banner banner-info" id="noticeSuggestBox" style="margin-top:.85rem;" hidden>
+          <div class="banner-icon">&#8981;</div>
+          <div class="banner-body" id="noticeSuggestText"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" id="btnApplyNotice" type="button" style="margin-top:.6rem;" hidden>ใช้จำนวนวันที่ระบบคำนวณ</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field"><label class="field-label" for="f_noticeDays">จำนวนวันสินจ้างแทนการบอกกล่าวล่วงหน้า</label>
+          <div class="input-suffix-group"><input type="number" id="f_noticeDays" min="0" step="1" value="30"><span class="input-suffix">วัน</span></div>
+          <span class="hint">นับจากวันเลิกจ้างจริงถึงวันที่การบอกกล่าวจะมีผลตามกฎหมาย — ใช้เครื่องช่วยด้านบนหรือกรอกเองได้</span>
+        </div>
+        <div class="field"><label class="field-label" for="f_unpaidWage">ค่าจ้างค้างจ่าย + OT ค้างจ่าย</label>
+          <div class="input-suffix-group"><input type="number" id="f_unpaidWage" min="0" step="1" value="0"><span class="input-suffix">บาท</span></div>
+        </div>
+        <div class="field"><label class="field-label" for="f_leaveDays">วันหยุดพักผ่อนประจำปีคงเหลือ (ม.67)</label>
+          <div class="input-suffix-group"><input type="number" id="f_leaveDays" min="0" step="0.5" value="0"><span class="input-suffix">วัน</span></div>
+        </div>
+        <div class="field"><label class="field-label" for="f_otherPay">เงินอื่นตามสัญญา/ข้อบังคับ (โบนัสค้างจ่าย ค่าตำแหน่ง ฯลฯ)</label>
+          <div class="input-suffix-group"><input type="number" id="f_otherPay" min="0" step="1" value="0"><span class="input-suffix">บาท</span></div>
+        </div>
+      </div>
+
+      <div class="subpanel">
+        <h3 class="sub-title" style="margin-bottom:.75rem;">สรุปภาระเงินโดยประมาณ</h3>
+        <div id="calcLines"></div>
+        <div class="calc-total"><span>รวมภาระเงินโดยประมาณ</span><span class="amt" id="calcTotal">฿0</span></div>
+        <p class="hint" style="margin-top:.6rem;">ยังไม่รวมภาษี ณ ที่จ่าย / เงินสมทบกองทุนสำรองเลี้ยงชีพส่วนนายจ้าง — ตัวเลขนี้เป็นการประมาณการเพื่อประกอบการตัดสินใจ ไม่ใช่ยอดที่ต้องจ่ายตามกฎหมายเสมอไป</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECTION 6 -->
+  <section class="panel" id="sec-6">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 6</span>
+        <h2 class="section-title">Red Flags — สัญญาณเสี่ยง "เลิกจ้างไม่เป็นธรรม"</h2>
+      </div>
+      <span class="badge badge-neutral panel-badge" id="redflagCount">0 ข้อ</span>
+    </div>
+    <div id="redflagList" class="stack-sm"></div>
+    <label class="opt-row" style="margin-top:.85rem; border:1.5px dashed var(--border-strong); background:var(--surface-2);">
+      <input type="checkbox" id="f_rfConfirmed">
+      <span class="opt-text"><strong>ยืนยันว่าได้ตรวจสอบทุกข้อข้างต้นกับข้อเท็จจริงแล้ว</strong> (จำเป็นก่อนที่ระบบจะแนะนำสัญญาณไฟเขียว)</span>
+    </label>
+    <div class="banner banner-info" style="margin-top:1rem;">
+      <div class="banner-icon">&#9432;</div>
+      <div class="banner-body">การติ๊ก "ใช่" แม้เพียง 1 ข้อ ไม่ได้แปลว่าเลิกจ้างไม่ได้ แต่เป็นปัจจัยที่ศาลแรงงานมักพิจารณาประกอบการวินิจฉัยว่าเป็น "เลิกจ้างไม่เป็นธรรม" ตาม<strong>มาตรา 49 พ.ร.บ.จัดตั้งศาลแรงงานและวิธีพิจารณาคดีแรงงาน พ.ศ. 2522</strong></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECTION 7 -->
+  <section class="panel" id="sec-7">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 7</span>
+        <h2 class="section-title">สรุปผลระบบสัญญาณไฟ</h2>
+        <p class="hint">ระบบประเมินเบื้องต้นจากข้อมูลหมวด 2-6 ให้แล้ว — <strong>ฝ่ายกฎหมาย/ที่ปรึกษากฎหมายต้องกดยืนยันผลด้วยตนเอง</strong> ก่อนถือเป็นผลสรุปที่ใช้ได้</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="light-grid">
+        <label class="light-card green" id="lightCardGreen">
+          <input type="radio" name="finalLight" value="green">
+          <span class="light-dot"></span>
+          <span>
+            <span class="light-text-title">เขียว — ดำเนินการได้</span>
+            <span class="light-text-desc">ไม่มีข้อใดในหมวด 2 เป็น "ใช่" · ตรวจหลักฐานหมวด 3 ครบทุกรายการโดยไม่มีรายการ "ยังไม่มี" · red flag ในหมวด 6 ไม่เกิน 1 ข้อ และยืนยันการตรวจแล้ว · เงื่อนไขหนังสือเตือน/ข้อยกเว้น ม.119 สอดคล้องกับเหตุที่เลือก</span>
+          </span>
+        </label>
+        <label class="light-card yellow" id="lightCardYellow">
+          <input type="radio" name="finalLight" value="yellow">
+          <span class="light-dot"></span>
+          <span>
+            <span class="light-text-title">เหลือง — ต้องปิดจุดอ่อนก่อน</span>
+            <span class="light-text-desc">ไม่มีข้อใดในหมวด 2 เป็น "ใช่" แต่ยังขาดหลักฐานบางส่วน มี red flag 2-3 ข้อ ยังตรวจไม่ครบ หรืออ้าง ม.119 ไม่สอดคล้องกับเหตุที่เลือก — ต้องระบุสิ่งที่ต้องทำให้เสร็จก่อน</span>
+          </span>
+        </label>
+        <label class="light-card red" id="lightCardRed">
+          <input type="radio" name="finalLight" value="red">
+          <span class="light-dot"></span>
+          <span>
+            <span class="light-text-title">แดง — ห้ามดำเนินการ</span>
+            <span class="light-text-desc">มีข้อในหมวด 2 เป็น "ใช่" อย่างน้อย 1 ข้อ หรือ red flag ตั้งแต่ 4 ข้อขึ้นไป หรือไม่มีหลักฐานสนับสนุนเลย — ต้องส่งที่ปรึกษากฎหมายภายนอกก่อนทุกกรณี</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="subpanel">
+        <h3 class="sub-title" style="margin-bottom:.4rem;">เหตุผลจากระบบ</h3>
+        <div class="reason-list" id="reasonList"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="f_reviewNote">เหตุผลประกอบการสรุปผล (ฝ่ายกฎหมาย)</label>
+        <textarea id="f_reviewNote" rows="3" placeholder="บันทึกเหตุผลหรือเงื่อนไขเพิ่มเติมประกอบการตัดสินใจ..."></textarea>
+      </div>
+
+      <div id="actionItemsWrap" hidden>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:.5rem;">
+          <h3 class="sub-title">กรณี 🟡 — สิ่งที่ต้องดำเนินการก่อน</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="dt">
+            <thead><tr><th>สิ่งที่ต้องทำ</th><th style="width:26%">ผู้รับผิดชอบ</th><th style="width:18%">กำหนดเสร็จ</th><th style="width:8%"></th></tr></thead>
+            <tbody id="actionTbody"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-outline btn-sm add-row-btn" id="addActionRow" type="button">+ เพิ่มรายการ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SECTION 8 -->
+  <section class="panel" id="sec-8">
+    <div class="panel-head">
+      <div class="panel-head-text">
+        <span class="section-eyebrow">หมวด 8</span>
+        <h2 class="section-title">ช่องลงนาม</h2>
+      </div>
+    </div>
+    <div class="field-row" id="signBlock">
+      <div class="field subpanel">
+        <label class="field-label">ผู้ประเมิน (HR)</label>
+        <input type="text" id="sig1Name" placeholder="ชื่อ-นามสกุล" style="margin-bottom:.5rem;">
+        <input type="text" id="sig1Position" placeholder="ตำแหน่ง" style="margin-bottom:.5rem;">
+        <input type="date" id="sig1Date">
+      </div>
+      <div class="field subpanel">
+        <label class="field-label">ผู้ทบทวน (ฝ่ายกฎหมาย)</label>
+        <input type="text" id="sig2Name" placeholder="ชื่อ-นามสกุล" style="margin-bottom:.5rem;">
+        <input type="text" id="sig2Position" placeholder="ตำแหน่ง" style="margin-bottom:.5rem;">
+        <input type="date" id="sig2Date">
+      </div>
+      <div class="field subpanel">
+        <label class="field-label">ผู้อนุมัติ</label>
+        <input type="text" id="sig3Name" placeholder="ชื่อ-นามสกุล" style="margin-bottom:.5rem;">
+        <input type="text" id="sig3Position" placeholder="ตำแหน่ง" style="margin-bottom:.5rem;">
+        <input type="date" id="sig3Date">
+      </div>
+    </div>
+    <div class="banner banner-info" style="margin-top:1.25rem;">
+      <div class="banner-icon">&#9432;</div>
+      <div class="banner-body">เอกสารนี้จัดทำขึ้นเป็นเครื่องมือประเมินความเสี่ยงเบื้องต้นสำหรับใช้ภายในองค์กรเท่านั้น มิใช่คำให้ความเห็นทางกฎหมายที่ใช้อ้างอิงในชั้นศาล กรณีมีข้อเท็จจริงที่ซับซ้อนหรือผลประเมินเป็น 🔴 โปรดปรึกษาที่ปรึกษากฎหมายก่อนดำเนินการทุกครั้ง</div>
+    </div>
+    <p class="hint" style="text-align:center; margin-top:1.5rem;">ระบบประเมินความเสี่ยงก่อนการเลิกจ้าง v2.0 · เอกสารลับ ใช้ภายในองค์กร · Template กลาง</p>
+  </section>
+
+</div>
+</main>
+</div>
+
+<div class="statusbar">
+  <div class="statusbar-metric">
+    <span class="label">ภาระเงินโดยประมาณ</span>
+    <span class="value mono" id="sbTotal">฿0</span>
+  </div>
+  <div class="statusbar-divider"></div>
+  <div class="statusbar-metric hide-sm">
+    <span class="label">อายุงาน</span>
+    <span class="value mono" id="sbTenure">—</span>
+  </div>
+  <div class="statusbar-divider hide-sm"></div>
+  <div class="statusbar-light">
+    <span class="statusbar-dot" id="sbDot" style="background:var(--ink-400);"></span>
+    <span id="sbLightText">ยังไม่ประเมิน</span>
+  </div>
+  <div class="statusbar-actions">
+    <button class="btn btn-ghost-light btn-sm" id="btnImport" type="button">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 8 8)"/></svg>
+      <span class="full">นำเข้าเคส</span>
+    </button>
+    <button class="btn btn-ghost-light btn-sm" id="btnExport" type="button">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="full">บันทึกไฟล์เคส</span>
+    </button>
+    <button class="btn btn-primary btn-sm" id="btnPrint" type="button">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 6V2h8v4M4 11h8v3H4v-3zM2 6h12v5H2V6z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <span class="full">พิมพ์ / PDF</span>
+    </button>
+  </div>
+</div>
+
+<input type="file" id="fileImportInput" accept="application/json" hidden>
+</div>
+
+<div class="print-report" id="printReport"></div>
+
+<div class="toast-region" id="toastRegion" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   DATA
+   ============================================================ */
+var PROTECTION_ITEMS = [
+  {key:"pregnant", label:"ตั้งครรภ์", basis:"ม.43 พ.ร.บ.คุ้มครองแรงงาน 2541 — ห้ามเลิกจ้างหญิงเพราะเหตุมีครรภ์ (โทษอาญา จำคุกไม่เกิน 6 เดือน/ปรับไม่เกิน 100,000 บาท)"},
+  {key:"maternityLeave", label:"อยู่ระหว่างลาคลอด หรือลาเพื่อตรวจครรภ์ก่อนคลอด", basis:"ม.41, 43 พ.ร.บ.คุ้มครองแรงงาน — สิทธิลาคลอด 98 วัน การเลิกจ้างช่วงนี้เสี่ยงสูงมากทั้งความผิดตาม ม.43 และเลิกจ้างไม่เป็นธรรม"},
+  {key:"laborCommittee", label:"เป็นกรรมการลูกจ้าง", basis:"ม.52 พ.ร.บ.แรงงานสัมพันธ์ 2518 — ต้องได้รับอนุญาตจากศาลแรงงานก่อนเลิกจ้าง/ลดค่าจ้าง/ย้ายงานจนทำงานต่อไม่ได้"},
+  {key:"unionMember", label:"เป็นกรรมการ/สมาชิกสหภาพแรงงาน หรือผู้แทนลูกจ้างที่เกี่ยวข้องกับกิจกรรมสหภาพ", basis:"ม.121-123 พ.ร.บ.แรงงานสัมพันธ์ 2518 — การกระทำอันไม่เป็นธรรม"},
+  {key:"negotiation", label:"เกี่ยวข้องกับข้อเรียกร้องที่ยังอยู่ระหว่างการเจรจา ไกล่เกลี่ย หรือชี้ขาดข้อพิพาทแรงงาน", basis:"ม.31 พ.ร.บ.แรงงานสัมพันธ์ 2518 — ห้ามนายจ้างเลิกจ้าง/โยกย้ายลูกจ้าง ผู้แทน กรรมการ อนุกรรมการ หรือสมาชิกสหภาพที่เกี่ยวข้องกับข้อเรียกร้อง ระหว่างกระบวนการยังไม่ยุติ"},
+  {key:"grievanceWitness", label:"อยู่ระหว่างยื่นข้อเรียกร้อง ร้องเรียนต่อพนักงานตรวจแรงงาน หรือเป็นพยาน/ให้หลักฐานในคดีหรือข้อพิพาทแรงงาน", basis:"ม.121 พ.ร.บ.แรงงานสัมพันธ์ 2518"},
+  {key:"workInjury", label:"เจ็บป่วยหรือประสบอันตรายจากการทำงาน และยังอยู่ระหว่างรักษาตัว/ใช้สิทธิเงินทดแทน", basis:"พ.ร.บ.เงินทดแทน 2537 ประกอบความเสี่ยงเลิกจ้างไม่เป็นธรรม ม.49 พ.ร.บ.จัดตั้งศาลแรงงานฯ"},
+  {key:"militaryLeave", label:"อยู่ระหว่างลาเพื่อรับราชการทหาร (ระดมพล/ตรวจเลือก/ฝึกวิชาทหาร)", basis:"ม.35 พ.ร.บ.คุ้มครองแรงงาน — เป็นสิทธิลาโดยชอบ การเลิกจ้างด้วยเหตุนี้เสี่ยงเลิกจ้างไม่เป็นธรรมสูง"}
+];
+
+var GROUNDS_ITEMS = [
+  {key:"lowPerf", label:"ผลงานต่ำกว่ามาตรฐานอย่างต่อเนื่อง", hint:"ควรมีผลประเมิน + PIP + feedback ลายลักษณ์อักษรประกอบ (หมวด 4)"},
+  {key:"poorFit", label:"ความสามารถ/ทักษะไม่สอดคล้องกับตำแหน่งงาน", hint:"ควรพิสูจน์ได้ว่ามีการสอน/โยกย้าย/หาตำแหน่งอื่นรองรับก่อนแล้ว"},
+  {key:"probationFail", label:"ไม่ผ่านการทดลองงาน", hint:"การไม่ผ่านทดลองงานคือ \"การเลิกจ้าง\" ตามกฎหมาย — ยังต้องบอกกล่าวล่วงหน้า และถ้าอายุงานครบ 120 วันต้องจ่ายค่าชดเชย"},
+  {key:"restructure", label:"ปรับโครงสร้างองค์กร/ยุบเลิกตำแหน่ง/ลดขนาดองค์กร", hint:"ต้องมีเหตุจำเป็นจริง + เกณฑ์คัดเลือกที่เป็นธรรม (เลี่ยง \"ยุบตำแหน่งแต่รับคนใหม่ทำงานเดิม\")"},
+  {key:"economic", label:"เหตุผลทางเศรษฐกิจ/ขาดทุน/ลดต้นทุน", hint:"เตรียมงบการเงิน/หลักฐานผลประกอบการ และมาตรการอื่นที่ทำก่อนเลิกจ้าง"},
+  {key:"closure", label:"ปิดกิจการ/ยุบหน่วยงาน/เลิกแผนก", hint:"ยังต้องจ่ายค่าชดเชย + บอกกล่าวล่วงหน้าตามปกติ"},
+  {key:"relocation", label:"ย้ายสถานประกอบกิจการ และลูกจ้างไม่ประสงค์ย้ายตาม", hint:"เข้าเกณฑ์ \"ค่าชดเชยพิเศษ\" ตาม ม.120 — ดูคำเตือนด้านล่าง"},
+  {key:"retirement", label:"เกษียณอายุ", hint:"ม.118/1 — การเกษียณถือเป็นการเลิกจ้าง ต้องจ่ายค่าชดเชยตาม ม.118 เต็มจำนวน"},
+  {key:"healthIncapacity", label:"เจ็บป่วยเรื้อรัง/หย่อนสมรรถภาพ จนไม่อาจปฏิบัติงานได้ตามปกติ", hint:"ไม่ใช่ความผิดของลูกจ้าง — ต้องจ่ายค่าชดเชย และควรมีใบรับรองแพทย์/หลักฐานการปรับงานก่อน"},
+  {key:"nonRenewal", label:"ไม่ต่อสัญญาจ้างที่มีกำหนดระยะเวลา (รายปี/โครงการ)", hint:"หากเป็นงานปกติต่อเนื่องของธุรกิจ = การเลิกจ้าง ตาม ม.118 วรรคท้าย"},
+  {key:"minorMisconduct", label:"ฝ่าฝืนข้อบังคับเกี่ยวกับการทำงาน/คำสั่งโดยชอบด้วยกฎหมาย (ไม่ร้ายแรง มีหนังสือเตือนแล้ว)", hint:"ต้องเป็นความผิด \"เรื่องเดียวกัน\" กับหนังสือเตือนที่ยังไม่พ้น 1 ปี (หมวด 4.4)"},
+  {key:"seriousMisconduct", label:"กระทำผิดร้ายแรง (ทุจริต จงใจทำให้เสียหาย ฝ่าฝืนร้ายแรง ฯลฯ ตาม ม.119)", hasText:true, textPlaceholder:"ระบุพฤติการณ์..."},
+  {key:"absence3days", label:"ละทิ้งหน้าที่ 3 วันทำงานติดต่อกันโดยไม่มีเหตุอันสมควร", hint:"ม.119(5) — ต้องพิสูจน์ \"ไม่มีเหตุอันสมควร\" เตรียมบันทึกเวลา + หลักฐานการติดต่อตามตัว"},
+  {key:"imprisonment", label:"ได้รับโทษจำคุกตามคำพิพากษาถึงที่สุด", hint:"ม.119(6) — ต้อง \"ถึงที่สุด\" แล้ว; ถ้าเป็นความผิดประมาท/ลหุโทษ ต้องเกิดความเสียหายแก่นายจ้างด้วย"},
+  {key:"other", label:"อื่น ๆ", hasText:true, textPlaceholder:"ระบุ..."}
+];
+
+var EVIDENCE_ITEMS = [
+  "สัญญาจ้าง + ใบกำหนดหน้าที่งาน (Job Description)",
+  "ข้อบังคับเกี่ยวกับการทำงาน/ประกาศ/ระเบียบ ข้อที่เกี่ยวกับเหตุเลิกจ้าง",
+  "แบบประเมินผลงาน (Performance Appraisal) ย้อนหลังอย่างน้อย 2 รอบ",
+  "บันทึก/อีเมล feedback เป็นลายลักษณ์อักษร",
+  "เอกสารแผน PIP และผลการติดตาม",
+  "หนังสือเตือนเป็นลายลักษณ์อักษร (พร้อมลายเซ็นรับทราบของพนักงาน)",
+  "บันทึกการประชุม/พูดคุยชี้แจงกับพนักงาน",
+  "พยานบุคคล (หัวหน้างาน/เพื่อนร่วมงาน)",
+  "หลักฐานเชิงตัวเลข/ผลลัพธ์งาน (KPI, รายงาน, ข้อร้องเรียนจากลูกค้า)",
+  "เอกสารการสอบสวนข้อเท็จจริง + บันทึกให้โอกาสชี้แจง (กรณีกล่าวหาว่ากระทำผิด)",
+  "เอกสารอนุมัติปรับโครงสร้าง/ผังองค์กรก่อน-หลัง/งบการเงิน (กรณีปรับโครงสร้าง-เหตุเศรษฐกิจ)",
+  "อื่น ๆ"
+];
+
+var REDFLAG_ITEMS = [
+  {key:"bonus", label:"พนักงานเพิ่งได้รับโบนัส ปรับเงินเดือน หรือเลื่อนตำแหน่งภายใน 6 เดือนที่ผ่านมา"},
+  {key:"goodReview", label:"ผลการประเมินผลงานครั้งล่าสุด (ก่อนเริ่มกระบวนการเลิกจ้าง) อยู่ในเกณฑ์ผ่านหรือดี"},
+  {key:"noRecord", label:"ไม่มีบันทึก feedback หรือหนังสือเตือนเป็นลายลักษณ์อักษรมาก่อนหน้านี้เลย"},
+  {key:"realReasonDiffers", label:"เหตุผลที่แท้จริงในการเลิกจ้างแตกต่างจากเหตุผลที่ระบุไว้ในเอกสาร"},
+  {key:"seniorEmp", label:"พนักงานมีอายุงานสูง (10 ปีขึ้นไป) หรือใกล้เกษียณอายุ (55 ปีขึ้นไป)"},
+  {key:"pastDispute", label:"พนักงานเคยร้องเรียน โต้แย้ง หรือมีข้อพิพาทกับบริษัท/ผู้บังคับบัญชาในเรื่องอื่นมาก่อน"},
+  {key:"tooFast", label:"ระยะเวลาตั้งแต่พบปัญหาจนถึงตัดสินใจเลิกจ้างสั้นผิดปกติ (ไม่ผ่านกระบวนการตักเตือน/ปรับปรุงตามควร)"},
+  {key:"onLeave", label:"พนักงานอยู่ระหว่างลาป่วย ลากิจ หรือลาอื่นโดยชอบ ณ ช่วงที่จะเลิกจ้าง"},
+  {key:"selective", label:"เลือกเลิกจ้างเฉพาะบางคน ทั้งที่มีพนักงานอื่นอยู่ในสถานการณ์/พฤติการณ์เดียวกันแต่ไม่ถูกดำเนินการ"},
+  {key:"forcedResign", label:"เคยกดดัน เสนอ หรือเจรจาให้พนักงานลาออกเอง/เซ็นใบลาออกมาก่อนหน้านี้"},
+  {key:"nearBenefit", label:"จังหวะเลิกจ้างใกล้กำหนดจ่ายโบนัส ปรับเงินเดือน หรือใกล้ครบอายุงานที่ทำให้ได้สิทธิเพิ่มขึ้น"},
+  {key:"noHearing", label:"ไม่เคยเปิดโอกาสให้พนักงานชี้แจงข้อกล่าวหา/ข้อบกพร่องอย่างเป็นทางการ"},
+  {key:"otherFlag", label:"อื่น ๆ", hasText:true, textPlaceholder:"ระบุ..."}
+];
+
+var TIER_TABLE = [
+  {label:"ต่ำกว่า 120 วัน", min:0, max:120, days:0, note:"ไม่มีสิทธิได้รับค่าชดเชย"},
+  {label:"ครบ 120 วัน แต่ไม่ครบ 1 ปี", min:120, max:365, days:30},
+  {label:"ครบ 1 ปี แต่ไม่ครบ 3 ปี", min:365, max:365*3, days:90},
+  {label:"ครบ 3 ปี แต่ไม่ครบ 6 ปี", min:365*3, max:365*6, days:180},
+  {label:"ครบ 6 ปี แต่ไม่ครบ 10 ปี", min:365*6, max:365*10, days:240},
+  {label:"ครบ 10 ปี แต่ไม่ครบ 20 ปี", min:365*10, max:365*20, days:300},
+  {label:"ครบ 20 ปีขึ้นไป", min:365*20, max:Infinity, days:400}
+];
+
+var SECTION_META = [
+  {id:1,label:"ข้อมูลพื้นฐาน"},{id:2,label:"สถานะคุ้มครองพิเศษ"},{id:3,label:"เหตุ+หลักฐาน"},
+  {id:4,label:"ประวัติดำเนินการ"},{id:5,label:"คำนวณภาระเงิน"},{id:6,label:"Red Flags"},
+  {id:7,label:"สัญญาณไฟสรุปผล"},{id:8,label:"ช่องลงนาม"}
+];
+
+/* ============================================================
+   ORGANIZATION SETTINGS (ตั้งค่าระบบ — คนละส่วนกับข้อมูลเคส)
+   จำกัดขอบเขตเจตนา: ปรับได้เฉพาะข้อมูลองค์กร/การแสดงผล
+   ห้ามให้แก้เกณฑ์กฎหมาย (วันชดเชย, เงื่อนไขไฟจราจร) จากหน้านี้เด็ดขาด
+   ============================================================ */
+var SETTINGS_KEY = "raSystemSettings_v1";
+var DEFAULT_SETTINGS = {
+  orgName:"", orgAddress:"", logoDataUrl:"",
+  defaultPreparerName:"", caseNumberPrefix:"",
+  accentColor:"blue", showLogoInPrint:true
+};
+var ACCENT_PALETTES = {
+  blue:  {label:"น้ำเงิน (ค่าเริ่มต้น)", "900":"#101b44","700":"#1f3585","600":"#2a45a6","500":"#3355c9","100":"#e7ecfb","50":"#f2f5fd"},
+  teal:  {label:"เขียวอมฟ้า",           "900":"#062e2b","700":"#0b5f56","600":"#0f7a6c","500":"#14967f","100":"#dcf5ef","50":"#eefbf8"},
+  purple:{label:"ม่วง",                 "900":"#241249","700":"#432584","600":"#5936a8","500":"#6d47c9","100":"#ede7fb","50":"#f5f2fd"},
+  forest:{label:"เขียวเข้ม",            "900":"#0f2b16","700":"#1e5a2c","600":"#297a3a","500":"#359649","100":"#e0f3e3","50":"#eefaf0"},
+  maroon:{label:"แดงเลือดหมู",          "900":"#3a0f18","700":"#6e1d2c","600":"#8f2638","500":"#ad2f45","100":"#f8e3e7","50":"#fcf1f3"},
+  slate: {label:"เทาเข้ม",              "900":"#12151c","700":"#2b3140","600":"#3a4254","500":"#4a5468","100":"#e6e8ec","50":"#f2f3f5"}
+};
+function loadOrgSettings(){
+  var out = {};
+  for(var k in DEFAULT_SETTINGS) out[k] = DEFAULT_SETTINGS[k];
+  try{
+    var raw = window.localStorage && localStorage.getItem(SETTINGS_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      for(var k2 in parsed) if(k2 in out) out[k2] = parsed[k2];
+    }
+  }catch(e){ /* localStorage ใช้ไม่ได้ (private mode / บาง browser บน file://) — ใช้ค่าเริ่มต้น */ }
+  return out;
+}
+function saveOrgSettings(){
+  try{
+    if(window.localStorage) localStorage.setItem(SETTINGS_KEY, JSON.stringify(orgSettings));
+    return true;
+  }catch(e){ return false; }
+}
+var orgSettings = loadOrgSettings();
+function applyTheme(){
+  var pal = ACCENT_PALETTES[orgSettings.accentColor] || ACCENT_PALETTES.blue;
+  var root = document.documentElement.style;
+  ["900","700","600","500","100","50"].forEach(function(shade){
+    root.setProperty("--accent-"+shade, pal[shade]);
+  });
+}
+function applyBranding(){
+  var mark = $("#brandMark");
+  if(mark){
+    mark.innerHTML = "";
+    if(orgSettings.logoDataUrl){
+      mark.style.background = "#fff";
+      mark.appendChild(el("img",{src:orgSettings.logoDataUrl, alt:"โลโก้องค์กร", style:"width:100%;height:100%;object-fit:contain;border-radius:7px;"}));
+    }else{
+      mark.style.background = "";
+      mark.textContent = "RA";
+    }
+  }
+  var sub = $("#brandOrgLine");
+  if(sub) sub.textContent = "Pre-Termination Risk Assessment · " + (orgSettings.orgName || "Template กลาง");
+}
+var TH_MONTHS = ["","มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+function fmtDateThai(d){
+  if(!d) return "-";
+  return d.getDate() + " " + TH_MONTHS[d.getMonth()+1] + " " + (d.getFullYear()+543);
+}
+
+
+/* ============================================================
+   STATE
+   ============================================================ */
+function freshState(){
+  return {
+    caseId:"",
+    basic:{caseNo:(orgSettings.caseNumberPrefix||""),company:(orgSettings.orgName||""),caseDate:"",empName:"",empCode:"",position:"",dept:"",manager:"",
+      startDate:"",endDate:"",wage:null,allowance:null,contractType:"permanent",contractExpiry:"",
+      workPermit:"no",wpExpiry:"",hrName:(orgSettings.defaultPreparerName||""),hrDate:""},
+    protection:{},
+    grounds:{}, groundsText:{}, factSummary:"",
+    evidence:{}, evidenceNotes:{},
+    history:{perf1Date:"",perf1Result:"",perf1By:"",perf2Date:"",perf2Result:"",perf2By:"",
+      feedbackWritten:"no",feedbackDate:"",pipStatus:"none",pipStart:"",pipEnd:"",pipResult:"pending"},
+    warnings:[],
+    calc:{exempt119:false,noticeDays:30,unpaidWage:0,leaveDays:0,otherPay:0,
+      payCycle:"eom",payDay:25,notifyDate:""},
+    redflags:{}, redflagsText:{}, redflagsConfirmed:false,
+    review:{finalLight:null,reviewNote:"",actionItems:[]},
+    sign:{sig1Name:"",sig1Position:"",sig1Date:"",sig2Name:"",sig2Position:"",sig2Date:"",sig3Name:"",sig3Position:"",sig3Date:""}
+  };
+}
+var state = freshState();
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function $(sel,root){ return (root||document).querySelector(sel); }
+function $all(sel,root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+function el(tag,attrs,children){
+  var e = document.createElement(tag);
+  if(attrs) for(var k in attrs){
+    if(k==="class") e.className = attrs[k];
+    else if(k==="html") e.innerHTML = attrs[k];
+    else if(k==="for") e.htmlFor = attrs[k];
+    else if(k.indexOf("data-")===0 || k.indexOf("aria-")===0) e.setAttribute(k, attrs[k]);
+    else e[k] = attrs[k];
+  }
+  (children||[]).forEach(function(c){ if(c) e.appendChild(typeof c==="string" ? document.createTextNode(c) : c); });
+  return e;
+}
+function fmtBaht(n){
+  n = Math.round(n||0);
+  return "฿" + n.toLocaleString("th-TH");
+}
+function parseDate(s){
+  if(!s) return null;
+  var p = s.split("-");
+  if(p.length!==3) return null;
+  return new Date(Date.UTC(+p[0], +p[1]-1, +p[2]));
+}
+function daysBetween(a,b){
+  if(!a||!b) return null;
+  return Math.round((b - a) / 86400000);
+}
+function calendarDiff(a,b){
+  var y = b.getUTCFullYear()-a.getUTCFullYear();
+  var m = b.getUTCMonth()-a.getUTCMonth();
+  var d = b.getUTCDate()-a.getUTCDate();
+  if(d<0) m -= 1;
+  if(m<0){ y -= 1; m += 12; }
+  return {years:y, months:m};
+}
+function severanceTier(tenure){
+  /* ใช้ "ปีปฏิทินที่ครบจริง" (tenure.years จาก calendarDiff) เป็นเกณฑ์หลักตามถ้อยคำ ม.118
+     "ทำงานติดต่อกันครบ...ปี" ไม่ใช้ totalDays หาร 365 เพราะปีอธิกสุรทินทำให้คลาดเคลื่อนได้
+     (เช่น พนักงานอายุงาน 9 ปี 11 เดือน 29 วัน ที่ครบรอบมีปีอธิกสุรทินคาบเกี่ยว จะถูกปัดเป็น
+     10 ปีผิดพลาดหากคำนวณจาก totalDays>=3650) ใช้ totalDays เฉพาะเกณฑ์ 120 วันแรกเท่านั้น
+     ซึ่งกฎหมายระบุเป็นจำนวนวันโดยตรง */
+  if(!tenure||tenure.totalDays===null||tenure.totalDays<0) return null;
+  var days = tenure.totalDays, years = tenure.years;
+  if(days<120) return {index:0, tier:TIER_TABLE[0]};
+  if(years<1)  return {index:1, tier:TIER_TABLE[1]};
+  if(years<3)  return {index:2, tier:TIER_TABLE[2]};
+  if(years<6)  return {index:3, tier:TIER_TABLE[3]};
+  if(years<10) return {index:4, tier:TIER_TABLE[4]};
+  if(years<20) return {index:5, tier:TIER_TABLE[5]};
+  return {index:6, tier:TIER_TABLE[6]};
+}
+var _uidN = 0;
+function uid(){ return "r" + (++_uidN) + "_" + Date.now().toString(36); }
+function toast(msg){
+  var region = $("#toastRegion");
+  var t = el("div",{class:"toast"},[msg]);
+  region.appendChild(t);
+  setTimeout(function(){ t.style.transition="opacity 200ms, transform 200ms"; t.style.opacity="0"; t.style.transform="translateY(6px)"; setTimeout(function(){ t.remove(); }, 220); }, 2600);
+}
+
+/* ============================================================
+   RENDER: SECTION 2 — PROTECTION TABLE
+   ============================================================ */
+function renderProtectionTable(){
+  var tbody = $("#protectionTbody");
+  tbody.innerHTML = "";
+  PROTECTION_ITEMS.forEach(function(item){
+    var tr = el("tr");
+    tr.appendChild(el("td",{},[item.label]));
+    var tdAns = el("td");
+    var group = el("div",{class:"chip-group"});
+    ["no","yes"].forEach(function(v){
+      var label = el("label",{class:"chip-radio"});
+      var input = el("input",{type:"radio",name:"prot_"+item.key,value:v});
+      input.checked = (state.protection[item.key]||"no")===v;
+      input.addEventListener("change", function(){ state.protection[item.key]=v; onDataChange(); });
+      label.appendChild(input);
+      label.appendChild(el("span",{},[v==="yes"?"ใช่":"ไม่ใช่"]));
+      group.appendChild(label);
+    });
+    tdAns.appendChild(group);
+    tr.appendChild(tdAns);
+    tr.appendChild(el("td",{class:"hint"},[item.basis]));
+    tbody.appendChild(tr);
+  });
+}
+
+function anyProtectionYes(){
+  return PROTECTION_ITEMS.some(function(i){ return state.protection[i.key]==="yes"; });
+}
+
+function renderAlertZone(){
+  var zone = $("#alertZone");
+  zone.innerHTML = "";
+  if(anyProtectionYes()){
+    var names = PROTECTION_ITEMS.filter(function(i){return state.protection[i.key]==="yes";}).map(function(i){return i.label;});
+    var banner = el("div",{class:"banner banner-danger sticky-alert",id:"topAlert"},[
+      el("div",{class:"banner-icon",html:"&#128308;"}),
+      el("div",{class:"banner-body"},[
+        el("span",{class:"banner-title"},["สัญญาณแดง — พบสถานะคุ้มครองพิเศษ: " + names.join(", ")]),
+        "ห้ามดำเนินการเลิกจ้างหรือแจ้งพนักงานโดยเด็ดขาด ไม่ว่าเหตุผลที่แท้จริงจะเป็นเรื่องอื่นใด ต้องส่งเรื่องให้ที่ปรึกษากฎหมายพิจารณาก่อนทุกกรณี"
+      ])
+    ]);
+    zone.appendChild(banner);
+  }
+  var alertDot = $("#navAlert2");
+  alertDot.hidden = !anyProtectionYes();
+}
+
+/* ============================================================
+   RENDER: SECTION 3 — GROUNDS + EVIDENCE
+   ============================================================ */
+function renderGrounds(){
+  var wrap = $("#groundsList");
+  wrap.innerHTML = "";
+  GROUNDS_ITEMS.forEach(function(item){
+    var row = el("label",{class:"opt-row"});
+    var cb = el("input",{type:"checkbox"});
+    cb.checked = !!state.grounds[item.key];
+    cb.addEventListener("change", function(){ state.grounds[item.key]=cb.checked; onDataChange(); });
+    row.appendChild(cb);
+    var textWrap = el("span",{class:"opt-text"},[item.label]);
+    if(item.hint){
+      textWrap.appendChild(el("span",{class:"opt-hint"},[item.hint]));
+    }
+    row.appendChild(textWrap);
+    if(item.hasText){
+      var inp = el("input",{type:"text",class:"opt-inline-input",placeholder:item.textPlaceholder});
+      inp.value = state.groundsText[item.key]||"";
+      inp.addEventListener("click", function(e){ e.preventDefault(); });
+      inp.addEventListener("input", function(){ state.groundsText[item.key]=inp.value; });
+      row.appendChild(inp);
+    }
+    wrap.appendChild(row);
+  });
+}
+
+/* คำเตือนกฎหมายเฉพาะเหตุที่เลือก — แสดงใต้รายการเหตุแห่งการเลิกจ้าง */
+var GROUNDS_NOTES = {
+  relocation:{type:"warning", html:"<strong>ม.120 พ.ร.บ.คุ้มครองแรงงาน:</strong> การย้ายสถานประกอบกิจการที่กระทบการดำรงชีวิตตามปกติของลูกจ้างหรือครอบครัว นายจ้างต้องปิดประกาศแจ้งล่วงหน้า <strong>ไม่น้อยกว่า 30 วัน</strong> ลูกจ้างที่ไม่ประสงค์ย้ายมีสิทธิบอกเลิกสัญญาและได้รับ <strong>\"ค่าชดเชยพิเศษ\"</strong> ไม่น้อยกว่าอัตราค่าชดเชยตาม ม.118 — หากไม่ปิดประกาศล่วงหน้า ต้องจ่ายค่าชดเชยพิเศษแทนการบอกกล่าวล่วงหน้าเท่ากับค่าจ้าง 30 วันเพิ่มอีกส่วน"},
+  retirement:{type:"info", html:"<strong>ม.118/1:</strong> การเกษียณอายุถือเป็น \"การเลิกจ้าง\" ต้องจ่ายค่าชดเชยตาม ม.118 เต็มจำนวน — กรณีไม่ได้กำหนดอายุเกษียณไว้ (หรือกำหนดเกิน 60 ปี) ลูกจ้างอายุครบ 60 ปีมีสิทธิแสดงเจตนาเกษียณ มีผลเมื่อครบ 30 วันนับแต่แสดงเจตนา และ<strong>อ้าง ม.119 ยกเว้นค่าชดเชยไม่ได้</strong>"},
+  probationFail:{type:"warning", html:"<strong>ทดลองงาน:</strong> กฎหมายไทยไม่มีข้อยกเว้นพิเศษสำหรับช่วงทดลองงาน การไม่ผ่านทดลองงาน = การเลิกจ้าง ต้อง<strong>บอกกล่าวล่วงหน้าตาม ม.17</strong> (หรือจ่ายสินจ้างแทน) และหากทำงานครบ 120 วันขึ้นไปต้องจ่ายค่าชดเชยตาม ม.118 ด้วย"},
+  absence3days:{type:"warning", html:"<strong>ม.119(5):</strong> ต้องเป็นการละทิ้งหน้าที่ <strong>3 วันทำงานติดต่อกัน</strong> (ไม่นับวันหยุด) และ \"ไม่มีเหตุอันสมควร\" — ภาระพิสูจน์อยู่ที่นายจ้าง เตรียมบันทึกเวลาทำงาน หลักฐานการโทร/ติดต่อตามตัว และตรวจสอบว่าลูกจ้างไม่มีเหตุจำเป็น (เจ็บป่วย อุบัติเหตุ เหตุสุดวิสัย) ก่อนอ้างข้อนี้"},
+  imprisonment:{type:"warning", html:"<strong>ม.119(6):</strong> ต้องเป็นโทษจำคุกตามคำพิพากษา<strong>ถึงที่สุด</strong>เท่านั้น (คดียังอุทธรณ์/ฎีกาอยู่ = ยังอ้างไม่ได้) และหากเป็นความผิดที่กระทำโดยประมาทหรือความผิดลหุโทษ ต้องเป็นกรณีที่ทำให้นายจ้าง<strong>ได้รับความเสียหาย</strong>ด้วย"},
+  seriousMisconduct:{type:"danger", html:"<strong>สำคัญมาก — ม.119 วรรคท้าย + ม.17 วรรคสาม:</strong> หากจะเลิกจ้างโดยไม่จ่ายค่าชดเชย ต้อง<strong>ระบุข้อเท็จจริงอันเป็นเหตุเลิกจ้างไว้ในหนังสือเลิกจ้าง</strong> มิฉะนั้นจะยกขึ้นอ้างภายหลังไม่ได้ ควรสอบสวนข้อเท็จจริงอย่างเป็นทางการและเปิดโอกาสให้พนักงานชี้แจงก่อนสรุปทุกครั้ง"},
+  restructure:{type:"warning", html:"<strong>แนวศาลฎีกา:</strong> การเลิกจ้างเพราะปรับโครงสร้าง/เหตุเศรษฐกิจ ศาลจะพิจารณาว่า (1) มีเหตุจำเป็นเพียงพอจริง (2) มีเกณฑ์คัดเลือกผู้ถูกเลิกจ้างที่เป็นธรรมและตรวจสอบได้ (3) ได้พยายามหาตำแหน่งอื่นรองรับก่อนหรือไม่ — การยุบตำแหน่งแล้วรับพนักงานใหม่มาทำงานลักษณะเดิมเป็นข้อพิรุธสำคัญ"},
+  economic:{type:"warning", html:"<strong>เหตุเศรษฐกิจ:</strong> เตรียมงบการเงิน/หลักฐานผลประกอบการที่แสดงความจำเป็นจริง และบันทึกมาตรการอื่นที่ทำก่อนเลิกจ้าง (ลดค่าใช้จ่าย หยุดรับคนเพิ่ม โยกย้ายภายใน) — กรณีหยุดกิจการชั่วคราวโปรดพิจารณา ม.75 (จ่าย 75%) เป็นทางเลือกก่อน"},
+  healthIncapacity:{type:"info", html:"<strong>หย่อนสมรรถภาพ/เจ็บป่วย:</strong> ไม่ใช่ความผิดของลูกจ้าง — ต้องจ่ายค่าชดเชยและบอกกล่าวล่วงหน้าตามปกติ ควรมีใบรับรองแพทย์ ประวัติการปรับลักษณะงาน/หาตำแหน่งที่เหมาะสมก่อน มิฉะนั้นเสี่ยงเลิกจ้างไม่เป็นธรรมสูง"}
+};
+function renderGroundsNotes(){
+  var wrap = $("#groundsNotes");
+  if(!wrap) return;
+  wrap.innerHTML = "";
+  var shown = {};
+  GROUNDS_ITEMS.forEach(function(item){
+    if(!state.grounds[item.key]) return;
+    var noteKey = item.key;
+    if(noteKey==="closure") noteKey = "economic";
+    var note = GROUNDS_NOTES[noteKey];
+    if(!note || shown[noteKey]) return;
+    shown[noteKey] = true;
+    var iconMap = {info:"&#9432;", warning:"&#9888;", danger:"&#128308;"};
+    wrap.appendChild(el("div",{class:"banner banner-"+note.type},[
+      el("div",{class:"banner-icon",html:iconMap[note.type]||"&#9432;"}),
+      el("div",{class:"banner-body",html:note.html})
+    ]));
+  });
+}
+
+function renderEvidenceTable(){
+  var tbody = $("#evidenceTbody");
+  tbody.innerHTML = "";
+  var haveCount = 0;
+  EVIDENCE_ITEMS.forEach(function(label,idx){
+    var key = "ev"+idx;
+    if(state.evidence[key]==="have") haveCount++;
+    var tr = el("tr");
+    tr.appendChild(el("td",{},[label]));
+    var tdStatus = el("td");
+    var group = el("div",{class:"chip-group"});
+    [["have","มีแล้ว"],["missing","ยังไม่มี"],["na","ไม่เกี่ยวข้อง"]].forEach(function(pair){
+      var v=pair[0], txt=pair[1];
+      var lab = el("label",{class:"chip-radio"});
+      var input = el("input",{type:"radio",name:"evid_"+key,value:v});
+      input.checked = state.evidence[key]===v;
+      input.addEventListener("change", function(){ state.evidence[key]=v; onDataChange(); });
+      lab.appendChild(input); lab.appendChild(el("span",{},[txt]));
+      group.appendChild(lab);
+    });
+    tdStatus.appendChild(group);
+    tr.appendChild(tdStatus);
+    var tdNote = el("td");
+    var noteInp = el("input",{type:"text",placeholder:"ที่อยู่เอกสาร..."});
+    noteInp.value = state.evidenceNotes[key]||"";
+    noteInp.addEventListener("input", function(){ state.evidenceNotes[key]=noteInp.value; });
+    tdNote.appendChild(noteInp);
+    tr.appendChild(tdNote);
+    tbody.appendChild(tr);
+  });
+  var missing = evidenceMissingCount(), na = evidenceNaCount();
+  var badge = $("#evidenceProgress");
+  badge.textContent = "พร้อม " + haveCount + " · ขาด " + missing + " · ไม่เกี่ยวข้อง " + na + " (จาก " + EVIDENCE_ITEMS.length + ")";
+  badge.className = "badge " + (missing>0 ? "badge-warning" : (haveCount>0 ? "badge-success" : "badge-neutral"));
+}
+function evidenceMissingCount(){
+  return EVIDENCE_ITEMS.filter(function(_,idx){ return state.evidence["ev"+idx]==="missing"; }).length;
+}
+function evidenceHaveCount(){
+  return EVIDENCE_ITEMS.filter(function(_,idx){ return state.evidence["ev"+idx]==="have"; }).length;
+}
+function evidenceNaCount(){
+  return EVIDENCE_ITEMS.filter(function(_,idx){ return state.evidence["ev"+idx]==="na"; }).length;
+}
+function evidenceAnsweredCount(){
+  return EVIDENCE_ITEMS.filter(function(_,idx){ return !!state.evidence["ev"+idx]; }).length;
+}
+
+/* ============================================================
+   RENDER: SECTION 4 — HISTORY + WARNINGS
+   ============================================================ */
+function warningValidity(dateStr){
+  var end = parseDate(state.basic.endDate);
+  var wd = parseDate(dateStr);
+  if(!end||!wd) return null;
+  var diff = daysBetween(wd, end);
+  if(diff===null) return null;
+  return diff>=0 && diff<=365;
+}
+
+var warningBadgeUpdaters = [];
+function renderWarningsTable(){
+  var tbody = $("#warningTbody");
+  tbody.innerHTML = "";
+  warningBadgeUpdaters = [];
+  state.warnings.forEach(function(w, idx){
+    var tr = el("tr");
+    tr.appendChild(el("td",{},[String(idx+1)]));
+    var tdDate = el("td");
+    var dateInp = el("input",{type:"date"}); dateInp.value = w.date||"";
+    tdDate.appendChild(dateInp); tr.appendChild(tdDate);
+    var tdSubj = el("td");
+    var subjInp = el("input",{type:"text",placeholder:"เรื่อง/ฐานความผิด"}); subjInp.value = w.subject||"";
+    subjInp.addEventListener("input", function(){ w.subject=subjInp.value; });
+    tdSubj.appendChild(subjInp); tr.appendChild(tdSubj);
+    var tdValid = el("td",{class:"center"});
+    function updateBadge(){
+      tdValid.innerHTML = "";
+      var v = warningValidity(w.date);
+      if(v===null){ tdValid.appendChild(el("span",{class:"badge badge-neutral"},["กรอกวันที่"])); }
+      else if(v){ tdValid.appendChild(el("span",{class:"badge badge-success"},["✓ อยู่ในกรอบ"])); }
+      else{ tdValid.appendChild(el("span",{class:"badge badge-danger"},["✗ พ้นกำหนด"])); }
+    }
+    updateBadge();
+    warningBadgeUpdaters.push(updateBadge);
+    /* อัปเดต badge ในที่ ไม่ re-render ทั้งตาราง — แก้ปัญหา focus หลุดขณะกรอกวันที่ */
+    dateInp.addEventListener("input", function(){ w.date=dateInp.value; updateBadge(); onDataChange(); });
+    tr.appendChild(tdValid);
+    var tdDel = el("td",{class:"center"});
+    var delBtn = el("button",{class:"row-remove",type:"button","aria-label":"ลบแถว",html:"&times;"});
+    delBtn.addEventListener("click", function(){ state.warnings.splice(idx,1); renderWarningsTable(); onDataChange(); });
+    tdDel.appendChild(delBtn); tr.appendChild(tdDel);
+    tbody.appendChild(tr);
+  });
+}
+function updateWarningBadges(){ warningBadgeUpdaters.forEach(function(fn){ fn(); }); }
+
+/* ============================================================
+   TENURE + FINANCIAL CALC
+   ============================================================ */
+function computeTenure(){
+  var s = parseDate(state.basic.startDate);
+  var e = parseDate(state.basic.endDate);
+  if(!s||!e||e<s) return null;
+  var totalDays = daysBetween(s,e);
+  var cd = calendarDiff(s,e);
+  return {totalDays:totalDays, years:cd.years, months:cd.months};
+}
+
+function dailyWage(){
+  var w = (state.basic.wage||0) + (state.basic.allowance||0);
+  return w/30;
+}
+
+function computeCalc(){
+  var tenure = computeTenure();
+  var tierInfo = tenure ? severanceTier(tenure) : null;
+  var dw = dailyWage();
+  var exempt = state.calc.exempt119;
+  var severanceDays = tierInfo ? tierInfo.tier.days : 0;
+  var severanceAmount = exempt ? 0 : Math.round(severanceDays*dw);
+  var noticeAmount = exempt ? 0 : Math.round((state.calc.noticeDays||0)*dw);
+  var leaveAmount = Math.round((state.calc.leaveDays||0)*dw);
+  var unpaid = state.calc.unpaidWage||0;
+  var other = state.calc.otherPay||0;
+  var total = severanceAmount+noticeAmount+leaveAmount+unpaid+other;
+  return {tenure:tenure, tierInfo:tierInfo, dw:dw, exempt:exempt, severanceDays:severanceDays,
+    severanceAmount:severanceAmount, noticeAmount:noticeAmount, leaveAmount:leaveAmount,
+    unpaid:unpaid, other:other, total:total};
+}
+
+function renderTierTable(){
+  var tbody = $("#tierTbody");
+  tbody.innerHTML = "";
+  var tenure = computeTenure();
+  var tierInfo = tenure ? severanceTier(tenure) : null;
+  TIER_TABLE.forEach(function(t, idx){
+    var tr = el("tr");
+    if(tierInfo && tierInfo.index===idx) tr.className = "tier-highlight";
+    tr.appendChild(el("td",{},[t.label]));
+    tr.appendChild(el("td",{},[t.note || (t.days+" วัน")]));
+    tbody.appendChild(tr);
+  });
+}
+
+function renderTenureDisplay(){
+  var t = computeTenure();
+  var disp = $("#tenureDisplay");
+  if(!t){ disp.textContent = "— กรอกวันที่ก่อน —"; return; }
+  disp.textContent = t.years + " ปี " + t.months + " เดือน  (รวม " + t.totalDays.toLocaleString("th-TH") + " วัน — ประมาณการ)";
+}
+
+/* ---------- เครื่องช่วยคำนวณวันบอกกล่าวล่วงหน้า (ม.17 / ป.พ.พ. ม.582) ---------- */
+function daysInMonthUTC(y,m){ return new Date(Date.UTC(y, m+1, 0)).getUTCDate(); }
+function nextPayDate(d, cycle, payDay){
+  var y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+  var dim = daysInMonthUTC(y,m);
+  if(cycle==="mid_eom"){
+    if(day<=15) return new Date(Date.UTC(y,m,15));
+    return new Date(Date.UTC(y,m,dim));
+  }
+  if(cycle==="custom"){
+    var p = Math.max(1, Math.min(31, payDay||25));
+    var pd = Math.min(p, dim);
+    if(day<=pd) return new Date(Date.UTC(y,m,pd));
+    var dim2 = daysInMonthUTC(y,m+1);
+    return new Date(Date.UTC(y,m+1,Math.min(p,dim2)));
+  }
+  return new Date(Date.UTC(y,m,dim)); /* eom */
+}
+function computeNoticeSuggestion(){
+  var end = parseDate(state.basic.endDate);
+  if(!end) return null;
+  var notify = parseDate(state.calc.notifyDate) || end;
+  var cycle = state.calc.payCycle||"eom";
+  var payDay = state.calc.payDay||25;
+  var firstPay = nextPayDate(notify, cycle, payDay);
+  var effective = nextPayDate(new Date(firstPay.getTime()+86400000), cycle, payDay);
+  var days = daysBetween(end, effective);
+  if(days===null) return null;
+  if(days<0) days = 0;
+  return {days:days, effective:effective, notify:notify};
+}
+var lastNoticeSuggestion = null;
+function renderNoticeSuggestion(){
+  var box = $("#noticeSuggestBox"), txt = $("#noticeSuggestText"), btn = $("#btnApplyNotice");
+  if(!box||!txt||!btn) return;
+  var sug = computeNoticeSuggestion();
+  lastNoticeSuggestion = sug;
+  if(!sug){ box.hidden = true; btn.hidden = true; return; }
+  box.hidden = false;
+  var dw = dailyWage();
+  var endD = parseDate(state.basic.endDate);
+  txt.innerHTML = "หากแจ้งวันที่ <strong>"+fmtDateThai(sug.notify)+"</strong> การบอกกล่าวจะมีผลตามกฎหมายวันที่ <strong>"+fmtDateThai(sug.effective)+"</strong>"
+    + " — เมื่อให้พ้นสภาพวันที่ "+fmtDateThai(endD)+" ต้องจ่ายสินจ้างแทนการบอกกล่าวประมาณ <strong>"+sug.days+" วัน</strong>"
+    + (dw>0 ? " (≈ "+fmtBaht(sug.days*dw)+")" : "")
+    + (sug.days===0 ? " — <strong>ระยะบอกกล่าวเพียงพอแล้ว ไม่ต้องจ่ายสินจ้างแทน</strong>" : "");
+  btn.hidden = false;
+  btn.textContent = "ใช้ค่าที่คำนวณ: "+sug.days+" วัน";
+}
+
+function renderCalc(){
+  var c = computeCalc();
+  var wrap = $("#calcLines");
+  wrap.innerHTML = "";
+  function line(label, amount, muted){
+    var row = el("div",{class:"calc-line"+(muted?" muted":"")});
+    row.appendChild(el("span",{},[label]));
+    row.appendChild(el("span",{class:"amt"},[fmtBaht(amount)]));
+    wrap.appendChild(row);
+  }
+  line("(1) ค่าชดเชยตามอายุงาน (ม.118) — " + c.severanceDays + " วัน" + (c.exempt?" [ยกเว้น ม.119]":""), c.severanceAmount, c.exempt);
+  line("(2) สินจ้างแทนการบอกกล่าวล่วงหน้า (ม.17,17/1)" + (c.exempt?" [ยกเว้น ม.119/583]":""), c.noticeAmount, c.exempt);
+  line("(3)+(4) ค่าจ้างค้างจ่าย + OT ค้างจ่าย", c.unpaid, false);
+  line("(5) ค่าจ้างวันหยุดพักผ่อนคงเหลือ (ม.67)", c.leaveAmount, false);
+  line("(6) เงินอื่นตามสัญญา/ข้อบังคับ", c.other, false);
+  $("#calcTotal").textContent = fmtBaht(c.total);
+  $("#sbTotal").textContent = fmtBaht(c.total);
+  var t = c.tenure;
+  $("#sbTenure").textContent = t ? (t.years+"ปี "+t.months+"ด.") : "—";
+  renderTierTable();
+  renderTenureDisplay();
+}
+
+/* ============================================================
+   RENDER: SECTION 6 — RED FLAGS
+   ============================================================ */
+function renderRedflags(){
+  var wrap = $("#redflagList");
+  wrap.innerHTML = "";
+  REDFLAG_ITEMS.forEach(function(item){
+    var row = el("label",{class:"opt-row"});
+    var cb = el("input",{type:"checkbox"});
+    cb.checked = !!state.redflags[item.key];
+    cb.addEventListener("change", function(){ state.redflags[item.key]=cb.checked; onDataChange(); });
+    row.appendChild(cb);
+    row.appendChild(el("span",{class:"opt-text"},[item.label]));
+    if(item.hasText){
+      var inp = el("input",{type:"text",class:"opt-inline-input",placeholder:item.textPlaceholder});
+      inp.value = state.redflagsText[item.key]||"";
+      inp.addEventListener("click", function(e){ e.preventDefault(); });
+      inp.addEventListener("input", function(){ state.redflagsText[item.key]=inp.value; });
+      row.appendChild(inp);
+    }
+    wrap.appendChild(row);
+  });
+}
+function redflagCount(){
+  return REDFLAG_ITEMS.filter(function(i){ return !!state.redflags[i.key]; }).length;
+}
+
+/* ============================================================
+   RENDER: SECTION 7 — SUGGESTION ENGINE
+   ============================================================ */
+function computeSuggestion(){
+  var reasons = [];
+  var hasProtection = anyProtectionYes();
+  var rfCount = redflagCount();
+  var missingEv = evidenceMissingCount();
+  var haveEv = evidenceHaveCount();
+  var naEv = evidenceNaCount();
+  var answeredEv = evidenceAnsweredCount();
+  var reliesOnWarning = !!state.grounds.minorMisconduct;
+  var hasValidWarning = state.warnings.some(function(w){ return warningValidity(w.date)===true; });
+  var warningProblem = false;
+  if(reliesOnWarning){
+    if(state.warnings.length===0){ warningProblem = true; reasons.push("อ้างเหตุ \"ฝ่าฝืนข้อบังคับ (ไม่ร้ายแรง)\" แต่ยังไม่มีหนังสือเตือนบันทึกไว้ในหมวด 4"); }
+    else if(!hasValidWarning){ warningProblem = true; reasons.push("หนังสือเตือนที่บันทึกไว้พ้นกรอบ 1 ปีทั้งหมด (ม.119(4))"); }
+  }
+  var hasAnyGrounds = Object.keys(state.grounds).some(function(k){ return state.grounds[k]; });
+
+  /* ตรวจความสอดคล้องของการอ้างข้อยกเว้น ม.119 กับเหตุที่เลือกจริง */
+  var exemptSupported = !!(state.grounds.seriousMisconduct || state.grounds.absence3days ||
+    state.grounds.imprisonment || (state.grounds.minorMisconduct && hasValidWarning));
+  var exemptMismatch = false;
+  if(state.calc.exempt119 && !exemptSupported){
+    exemptMismatch = true;
+    reasons.push("ติ๊กอ้างข้อยกเว้น ม.119 (ไม่จ่ายค่าชดเชย) แต่เหตุที่เลือกในหมวด 3.1 ไม่รองรับ — ต้องเป็นความผิดร้ายแรง / ละทิ้งหน้าที่ 3 วัน / จำคุกถึงที่สุด / หรือผิดซ้ำหนังสือเตือนที่ยังไม่พ้น 1 ปี เท่านั้น");
+  }
+  if(state.calc.exempt119 && state.grounds.retirement){
+    exemptMismatch = true;
+    reasons.push("เลือกเหตุ \"เกษียณอายุ\" พร้อมอ้างข้อยกเว้น ม.119 — ทำไม่ได้ ม.118/1 บังคับให้จ่ายค่าชดเชยกรณีเกษียณเสมอ");
+  }
+
+  if(hasProtection){
+    reasons.unshift("พบสถานะคุ้มครองพิเศษในหมวด 2 — เข้าเงื่อนไข 🔴 ทันทีไม่ว่าเหตุผลอื่นจะเป็นอย่างไร");
+    return {light:"red", reasons:reasons};
+  }
+  if(!hasAnyGrounds){
+    reasons.push("ยังไม่ได้ระบุเหตุแห่งการเลิกจ้างในหมวด 3.1");
+  }
+  /* ไม่มีหลักฐานเลย = แดง — ยกเว้นกรณีผู้ใช้ระบุครบแล้วว่าที่เหลือ "ไม่เกี่ยวข้อง" */
+  var noEvidenceAtAll = hasAnyGrounds && haveEv===0 && !(answeredEv>0 && missingEv===0 && naEv>0);
+  if(noEvidenceAtAll){
+    reasons.push("ยังไม่มีหลักฐานสนับสนุนเหตุแห่งการเลิกจ้างเลยในหมวด 3.2");
+  }
+  if(rfCount>=4){
+    reasons.push("มี red flag ในหมวด 6 จำนวน "+rfCount+" ข้อ (≥4 ข้อ)");
+  }
+  if(noEvidenceAtAll || rfCount>=4 || warningProblem){
+    return {light:"red", reasons:reasons};
+  }
+
+  var yellowFlags = false;
+  if(missingEv>0){ reasons.push("หลักฐานยังไม่ครบ — ขาด "+missingEv+" รายการในหมวด 3.2"); yellowFlags = true; }
+  if(answeredEv<EVIDENCE_ITEMS.length){ reasons.push("ยังตรวจสถานะหลักฐานไม่ครบ ("+answeredEv+"/"+EVIDENCE_ITEMS.length+" รายการ) — กรุณาระบุ มีแล้ว/ยังไม่มี/ไม่เกี่ยวข้อง ให้ครบ"); yellowFlags = true; }
+  if(rfCount>=2 && rfCount<=3){ reasons.push("มี red flag ในหมวด 6 จำนวน "+rfCount+" ข้อ (2-3 ข้อ)"); yellowFlags = true; }
+  if(exemptMismatch){ yellowFlags = true; }
+  if(!state.redflagsConfirmed){ reasons.push("ยังไม่ได้ยืนยันการตรวจสอบ Red Flags ครบทุกข้อในหมวด 6"); yellowFlags = true; }
+  if(state.grounds.other && !hasAnyOtherGroundsBesidesOther()){ reasons.push("เลือกเหตุ \"อื่น ๆ\" เพียงอย่างเดียว — ควรให้ฝ่ายกฎหมายพิจารณาว่าเหตุดังกล่าวเพียงพอหรือไม่"); yellowFlags = true; }
+  if(!hasAnyGrounds) {
+    return {light:"yellow", reasons:reasons.length?reasons:["ยังกรอกข้อมูลไม่ครบ กรุณาตรวจสอบหมวด 1-6"]};
+  }
+  if(yellowFlags){
+    return {light:"yellow", reasons:reasons};
+  }
+
+  reasons.push("ไม่มีสถานะคุ้มครองพิเศษ, หลักฐานตรวจครบถ้วน (พร้อม "+haveEv+" · ไม่เกี่ยวข้อง "+naEv+" จาก "+EVIDENCE_ITEMS.length+"), red flag ไม่เกิน 1 ข้อ ("+rfCount+" ข้อ) และยืนยันการตรวจแล้ว");
+  if(reliesOnWarning) reasons.push("เงื่อนไขหนังสือเตือนถูกต้องครบถ้วน");
+  return {light:"green", reasons:reasons};
+}
+function hasAnyOtherGroundsBesidesOther(){
+  return GROUNDS_ITEMS.some(function(g){ return g.key!=="other" && !!state.grounds[g.key]; });
+}
+
+function renderReasonsAndLight(){
+  var sug = computeSuggestion();
+  var reasonList = $("#reasonList");
+  reasonList.innerHTML = "";
+  sug.reasons.forEach(function(r){
+    reasonList.appendChild(el("div",{class:"reason-item"},[el("span",{class:"dot"}), el("span",{},[r])]));
+  });
+  ["green","yellow","red"].forEach(function(c){
+    var card = $("#lightCard"+c.charAt(0).toUpperCase()+c.slice(1));
+    card.classList.toggle("suggested", sug.light===c);
+    card.classList.toggle("selected", state.review.finalLight===c);
+  });
+  var dot = $("#sbDot"), txt = $("#sbLightText");
+  var chosen = state.review.finalLight;
+  var touched = !!(state.basic.empName || state.basic.startDate || state.basic.endDate ||
+    anyProtectionYes() || Object.keys(state.grounds).some(function(k){return state.grounds[k];}) ||
+    evidenceAnsweredCount()>0 || redflagCount()>0);
+  if(!chosen && !touched){
+    dot.style.background = "var(--ink-400)";
+    txt.textContent = "ยังไม่ประเมิน";
+  }else{
+    var dispLight = chosen || sug.light;
+    var colorVar = {green:"var(--tl-green)",yellow:"var(--tl-yellow)",red:"var(--tl-red)"}[dispLight];
+    dot.style.background = colorVar;
+    var label = {green:"เขียว — ดำเนินการได้",yellow:"เหลือง — ต้องปิดจุดอ่อนก่อน",red:"แดง — ห้ามดำเนินการ"}[dispLight];
+    txt.textContent = (chosen? "" : "แนะนำ: ") + label;
+  }
+  $("#actionItemsWrap").hidden = !(chosen==="yellow");
+}
+
+/* ============================================================
+   RENDER: ACTION ITEMS (section 7, yellow case)
+   ============================================================ */
+function renderActionItems(){
+  var tbody = $("#actionTbody");
+  tbody.innerHTML = "";
+  state.review.actionItems.forEach(function(item, idx){
+    var tr = el("tr");
+    var tdTask = el("td");
+    var taskInp = el("input",{type:"text",placeholder:"สิ่งที่ต้องทำ"}); taskInp.value = item.task||"";
+    taskInp.addEventListener("input", function(){ item.task=taskInp.value; });
+    tdTask.appendChild(taskInp); tr.appendChild(tdTask);
+    var tdOwner = el("td");
+    var ownerInp = el("input",{type:"text",placeholder:"ผู้รับผิดชอบ"}); ownerInp.value = item.owner||"";
+    ownerInp.addEventListener("input", function(){ item.owner=ownerInp.value; });
+    tdOwner.appendChild(ownerInp); tr.appendChild(tdOwner);
+    var tdDue = el("td");
+    var dueInp = el("input",{type:"date"}); dueInp.value = item.due||"";
+    dueInp.addEventListener("input", function(){ item.due=dueInp.value; });
+    tdDue.appendChild(dueInp); tr.appendChild(tdDue);
+    var tdDel = el("td",{class:"center"});
+    var delBtn = el("button",{class:"row-remove",type:"button","aria-label":"ลบแถว",html:"&times;"});
+    delBtn.addEventListener("click", function(){ state.review.actionItems.splice(idx,1); renderActionItems(); });
+    tdDel.appendChild(delBtn); tr.appendChild(tdDel);
+    tbody.appendChild(tr);
+  });
+}
+
+/* ============================================================
+   PROGRESS + SIDENAV
+   ============================================================ */
+function sectionCompletion(){
+  var b = state.basic, h = state.history;
+  var c1 = !!(b.empName && b.startDate && b.endDate && b.wage);
+  var c2 = PROTECTION_ITEMS.every(function(i){ return !!state.protection[i.key]; });
+  var c3 = Object.keys(state.grounds).some(function(k){return state.grounds[k];}) && evidenceAnsweredCount()===EVIDENCE_ITEMS.length;
+  var c4 = !!(h.perf1Date || h.perf1Result || h.feedbackWritten==="yes" || h.pipStatus!=="none" || state.warnings.length>0);
+  var c5 = !!(b.wage);
+  var c6 = !!state.redflagsConfirmed;
+  var c7 = !!state.review.finalLight;
+  var c8 = !!(state.sign.sig1Name || state.sign.sig2Name);
+  return {1:c1,2:c2,3:c3,4:c4,5:c5,6:c6,7:c7,8:c8};
+}
+function updateSidenavAndProgress(){
+  var comp = sectionCompletion();
+  var doneCount = 0;
+  SECTION_META.forEach(function(s){
+    var link = $('.sidenav-link[data-sec="'+s.id+'"]');
+    var isDone = !!comp[s.id];
+    if(isDone) doneCount++;
+    link.classList.toggle("done", isDone);
+  });
+  var pct = Math.round(doneCount/SECTION_META.length*100);
+  $("#progressFill").style.width = pct+"%";
+  $("#progressLabel").textContent = "กรอกแล้ว "+pct+"% ("+doneCount+"/"+SECTION_META.length+" หมวด)";
+}
+
+var sectionEls = null;
+function scrollSpy(){
+  if(!sectionEls) sectionEls = SECTION_META.map(function(s){ return document.getElementById("sec-"+s.id); });
+  var scrollPos = window.scrollY + 140;
+  var activeId = 1;
+  sectionEls.forEach(function(elm){
+    if(elm && elm.offsetTop <= scrollPos) activeId = +elm.id.split("-")[1];
+  });
+  $all(".sidenav-link").forEach(function(l){ l.classList.toggle("active", +l.dataset.sec===activeId); });
+}
+
+/* ============================================================
+   CONDITIONAL FIELD VISIBILITY
+   ============================================================ */
+function updateConditionalFields(){
+  $("#contractExpiryField").hidden = state.basic.contractType!=="fixed";
+  $("#fixedTermNote").hidden = state.basic.contractType!=="fixed";
+  $("#wpExpiryField").hidden = state.basic.workPermit!=="yes";
+  $("#wpNote").hidden = state.basic.workPermit!=="yes";
+  $("#feedbackDateField").hidden = state.history.feedbackWritten!=="yes";
+  $("#pipDetailFields").hidden = state.history.pipStatus==="none";
+  $("#payDayField").hidden = state.calc.payCycle!=="custom";
+}
+
+/* ============================================================
+   MASTER UPDATE
+   ============================================================ */
+function onDataChange(){
+  renderAlertZone();
+  renderCalc();
+  renderNoticeSuggestion();
+  renderGroundsNotes();
+  updateWarningBadges();
+  renderReasonsAndLight();
+  updateConditionalFields();
+  updateSidenavAndProgress();
+  scheduleAutosave();
+}
+function renderAll(){
+  renderProtectionTable();
+  renderGrounds();
+  renderEvidenceTable();
+  renderWarningsTable();
+  renderRedflags();
+  renderActionItems();
+  hydrateBasicFields();
+  hydrateHistoryFields();
+  hydrateCalcFields();
+  hydrateSignFields();
+  hydrateReviewFields();
+  onDataChange();
+}
+
+/* ============================================================
+   FIELD MAPS (id, statePath, type)
+   ============================================================ */
+var BASIC_FIELDS = [
+  ["f_caseNo","basic.caseNo","text"],["f_company","basic.company","text"],["f_caseDate","basic.caseDate","date"],
+  ["f_empName","basic.empName","text"],["f_empCode","basic.empCode","text"],["f_position","basic.position","text"],
+  ["f_dept","basic.dept","text"],["f_manager","basic.manager","text"],
+  ["f_startDate","basic.startDate","date"],["f_endDate","basic.endDate","date"],
+  ["f_wage","basic.wage","number"],["f_allowance","basic.allowance","number"],
+  ["f_contractExpiry","basic.contractExpiry","date"],["f_wpExpiry","basic.wpExpiry","date"],
+  ["f_hrName","basic.hrName","text"],["f_hrDate","basic.hrDate","date"]
+];
+var HISTORY_FIELDS = [
+  ["f_perf1Date","history.perf1Date","date"],["f_perf1Result","history.perf1Result","text"],["f_perf1By","history.perf1By","text"],
+  ["f_perf2Date","history.perf2Date","date"],["f_perf2Result","history.perf2Result","text"],["f_perf2By","history.perf2By","text"],
+  ["f_feedbackDate","history.feedbackDate","date"],["f_pipStart","history.pipStart","date"],["f_pipEnd","history.pipEnd","date"]
+];
+var CALC_FIELDS = [
+  ["f_noticeDays","calc.noticeDays","number"],["f_unpaidWage","calc.unpaidWage","number"],
+  ["f_leaveDays","calc.leaveDays","number"],["f_otherPay","calc.otherPay","number"],
+  ["f_notifyDate","calc.notifyDate","date"],["f_payDay","calc.payDay","number"]
+];
+var SIGN_FIELDS = [
+  ["sig1Name","sign.sig1Name","text"],["sig1Position","sign.sig1Position","text"],["sig1Date","sign.sig1Date","date"],
+  ["sig2Name","sign.sig2Name","text"],["sig2Position","sign.sig2Position","text"],["sig2Date","sign.sig2Date","date"],
+  ["sig3Name","sign.sig3Name","text"],["sig3Position","sign.sig3Position","text"],["sig3Date","sign.sig3Date","date"]
+];
+
+function getPath(obj,path){ var p=path.split("."); return p.reduce(function(o,k){return o?o[k]:undefined;},obj); }
+function setPath(obj,path,val){ var p=path.split("."); var o=obj; for(var i=0;i<p.length-1;i++) o=o[p[i]]; o[p[p.length-1]]=val; }
+
+function bindFieldList(list){
+  list.forEach(function(f){
+    var id=f[0], path=f[1], type=f[2];
+    var elx = document.getElementById(id);
+    if(!elx) return;
+    elx.addEventListener("input", function(){
+      var v = elx.value;
+      if(type==="number") v = v===""?null:parseFloat(v);
+      setPath(state, path, v);
+      onDataChange();
+    });
+  });
+}
+function hydrateFieldList(list){
+  list.forEach(function(f){
+    var id=f[0], path=f[1];
+    var elx = document.getElementById(id);
+    if(!elx) return;
+    var v = getPath(state, path);
+    elx.value = (v===null||v===undefined) ? "" : v;
+  });
+}
+function hydrateBasicFields(){ hydrateFieldList(BASIC_FIELDS); $all('input[name="contractType"]').forEach(function(r){ r.checked = r.value===state.basic.contractType; }); $all('input[name="workPermit"]').forEach(function(r){ r.checked = r.value===state.basic.workPermit; }); }
+function hydrateHistoryFields(){ hydrateFieldList(HISTORY_FIELDS); $all('input[name="feedbackWritten"]').forEach(function(r){ r.checked = r.value===state.history.feedbackWritten; }); $all('input[name="pipStatus"]').forEach(function(r){ r.checked = r.value===state.history.pipStatus; }); $all('input[name="pipResult"]').forEach(function(r){ r.checked = r.value===state.history.pipResult; }); }
+function hydrateCalcFields(){ hydrateFieldList(CALC_FIELDS); $("#f_exempt119").checked = !!state.calc.exempt119; $("#f_payCycle").value = state.calc.payCycle||"eom"; $("#f_rfConfirmed").checked = !!state.redflagsConfirmed; }
+function hydrateSignFields(){ hydrateFieldList(SIGN_FIELDS); }
+function hydrateReviewFields(){ $("#f_factSummary").value = state.factSummary||""; $("#f_reviewNote").value = state.review.reviewNote||""; $all('input[name="finalLight"]').forEach(function(r){ r.checked = r.value===state.review.finalLight; }); }
+
+function setupAllBindings(){
+  bindFieldList(BASIC_FIELDS);
+  bindFieldList(HISTORY_FIELDS);
+  bindFieldList(CALC_FIELDS);
+  bindFieldList(SIGN_FIELDS);
+
+  $all('input[name="contractType"]').forEach(function(r){ r.addEventListener("change", function(){ state.basic.contractType=r.value; onDataChange(); }); });
+  $all('input[name="workPermit"]').forEach(function(r){ r.addEventListener("change", function(){ state.basic.workPermit=r.value; onDataChange(); }); });
+  $all('input[name="feedbackWritten"]').forEach(function(r){ r.addEventListener("change", function(){ state.history.feedbackWritten=r.value; onDataChange(); }); });
+  $all('input[name="pipStatus"]').forEach(function(r){ r.addEventListener("change", function(){ state.history.pipStatus=r.value; onDataChange(); }); });
+  $all('input[name="pipResult"]').forEach(function(r){ r.addEventListener("change", function(){ state.history.pipResult=r.value; }); });
+  $all('input[name="finalLight"]').forEach(function(r){ r.addEventListener("change", function(){ state.review.finalLight=r.value; renderReasonsAndLight(); toast("บันทึกผลสรุป: "+({green:"🟢 เขียว",yellow:"🟡 เหลือง",red:"🔴 แดง"}[r.value])); }); });
+
+  $("#f_exempt119").addEventListener("change", function(){ state.calc.exempt119=$("#f_exempt119").checked; onDataChange(); });
+  $("#f_factSummary").addEventListener("input", function(){ state.factSummary=$("#f_factSummary").value; });
+  $("#f_reviewNote").addEventListener("input", function(){ state.review.reviewNote=$("#f_reviewNote").value; });
+  $("#f_rfConfirmed").addEventListener("change", function(){ state.redflagsConfirmed=$("#f_rfConfirmed").checked; onDataChange(); });
+  $("#f_payCycle").addEventListener("change", function(){ state.calc.payCycle=$("#f_payCycle").value; onDataChange(); });
+  $("#btnApplyNotice").addEventListener("click", function(){
+    if(!lastNoticeSuggestion) return;
+    state.calc.noticeDays = lastNoticeSuggestion.days;
+    $("#f_noticeDays").value = lastNoticeSuggestion.days;
+    onDataChange();
+    toast("ตั้งค่าวันบอกกล่าว "+lastNoticeSuggestion.days+" วันแล้ว ✓");
+  });
+
+  $("#addWarningRow").addEventListener("click", function(){ state.warnings.push({id:uid(),date:"",subject:""}); renderWarningsTable(); onDataChange(); });
+  $("#addActionRow").addEventListener("click", function(){ state.review.actionItems.push({id:uid(),task:"",owner:"",due:""}); renderActionItems(); });
+}
+
+/* ============================================================
+   IMPORT / EXPORT / PRINT / RESET
+   ============================================================ */
+var dirty = false;
+function exportCase(){
+  var data = JSON.stringify(state, null, 2);
+  var blob = new Blob([data], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var name = (state.basic.empName || "เคส").replace(/[\\\/:*?"<>|]/g,"_");
+  var a = el("a",{href:url, download:"เคส-"+name+"-"+(state.basic.caseDate||"")+".json"});
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  dirty = false;
+  toast("บันทึกไฟล์เคสแล้ว ✓");
+}
+/* deep-merge ไฟล์เคสเก่าเข้ากับโครงสร้าง state ปัจจุบัน —
+   ไฟล์จากเวอร์ชันก่อนที่ไม่มี key ใหม่จะได้ค่าเริ่มต้นแทน ไม่พังทั้งฟอร์ม */
+function mergeCaseData(data){
+  var fs = freshState();
+  for(var k in fs){
+    if(!(k in data) || data[k]===undefined || data[k]===null) continue;
+    if(Array.isArray(fs[k])) fs[k] = Array.isArray(data[k]) ? data[k] : fs[k];
+    else if(typeof fs[k]==="object") fs[k] = Object.assign(fs[k], (typeof data[k]==="object" && !Array.isArray(data[k])) ? data[k] : {});
+    else fs[k] = data[k];
+  }
+  return fs;
+}
+function importCaseFile(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var data = JSON.parse(reader.result);
+      if(!data || typeof data!=="object" || !data.basic) throw new Error("invalid structure");
+      state = mergeCaseData(data);
+      renderAll();
+      dirty = false;
+      toast("นำเข้าเคสสำเร็จ: " + (state.basic.empName || "ไม่ระบุชื่อ"));
+    }catch(e){
+      toast("ไฟล์ไม่ถูกต้อง — นำเข้าไม่สำเร็จ");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function showConfirm(title, body, onYes, onNo){
+  var backdrop = el("div",{class:"backdrop"});
+  var box = el("div",{class:"confirm-box"},[
+    el("h3",{class:"sub-title",style:"margin-bottom:.5rem;"},[title]),
+    el("p",{class:"hint",style:"margin-bottom:1.25rem;"},[body])
+  ]);
+  var btnRow = el("div",{style:"display:flex; gap:.6rem; justify-content:flex-end;"});
+  var cancelBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["ยกเลิก"]);
+  var okBtn = el("button",{class:"btn btn-primary btn-sm",type:"button"},["ยืนยัน"]);
+  function cancel(){ close(); if(onNo) onNo(); }
+  cancelBtn.addEventListener("click", cancel);
+  backdrop.addEventListener("click", cancel);
+  okBtn.addEventListener("click", function(){ close(); onYes(); });
+  function close(){ backdrop.remove(); box.remove(); }
+  btnRow.appendChild(cancelBtn); btnRow.appendChild(okBtn);
+  box.appendChild(btnRow);
+  document.body.appendChild(backdrop);
+  document.body.appendChild(box);
+  okBtn.focus();
+}
+
+/* ============================================================
+   SETTINGS MODAL
+   ============================================================ */
+function openSettingsModal(){
+  var draft = {}; for(var k in orgSettings) draft[k] = orgSettings[k];
+
+  var backdrop = el("div",{class:"backdrop"});
+  var box = el("div",{class:"settings-box"});
+  box.appendChild(el("h3",{class:"sub-title",style:"margin-bottom:.25rem;"},["ตั้งค่าระบบ"]));
+  box.appendChild(el("p",{class:"settings-hint",style:"margin-top:0;"},[
+    "ปรับข้อมูลองค์กรและการแสดงผลของระบบนี้ การตั้งค่าจะถูกจดจำไว้ในเบราว์เซอร์นี้โดยอัตโนมัติ และมีผลกับทุกเคสที่เปิดต่อจากนี้"
+  ]));
+
+  box.appendChild(el("div",{class:"settings-section-label"},["ข้อมูลองค์กร (สำหรับหัวกระดาษรายงาน)"]));
+
+  var inpOrgName = el("input",{type:"text",id:"setOrgName",value:draft.orgName,placeholder:"เช่น บริษัท ... จำกัด"});
+  box.appendChild(el("label",{class:"settings-row"},[el("span",{},["ชื่อองค์กร"]), inpOrgName]));
+
+  var inpOrgAddr = el("input",{type:"text",id:"setOrgAddr",value:draft.orgAddress,placeholder:"ที่อยู่สำหรับหัวกระดาษ (ถ้ามี)"});
+  box.appendChild(el("label",{class:"settings-row"},[el("span",{},["ที่อยู่"]), inpOrgAddr]));
+
+  var logoPreview = el("div",{class:"logo-preview",id:"logoPreviewBox"});
+  if(draft.logoDataUrl){ logoPreview.appendChild(el("img",{src:draft.logoDataUrl,alt:"โลโก้"})); }
+  else{ logoPreview.textContent = "โลโก้"; }
+  var logoInput = el("input",{type:"file",accept:"image/png,image/jpeg,image/svg+xml",id:"setLogoFile",style:"max-width:210px;font-size:var(--text-sm);"});
+  var logoClearBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["ลบ"]);
+  logoInput.addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    if(file.size > 1.5*1024*1024){ toast("ไฟล์โลโก้ใหญ่เกิน 1.5MB กรุณาเลือกไฟล์ที่เล็กกว่านี้"); logoInput.value=""; return; }
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      draft.logoDataUrl = ev.target.result;
+      logoPreview.innerHTML = "";
+      logoPreview.appendChild(el("img",{src:draft.logoDataUrl,alt:"โลโก้"}));
+    };
+    reader.readAsDataURL(file);
+  });
+  logoClearBtn.addEventListener("click", function(){
+    draft.logoDataUrl = ""; logoInput.value = "";
+    logoPreview.innerHTML = ""; logoPreview.textContent = "โลโก้";
+  });
+  box.appendChild(el("label",{class:"settings-row"},[
+    el("span",{},["โลโก้องค์กร"]),
+    el("div",{class:"logo-upload-row"},[logoPreview, logoInput, logoClearBtn])
+  ]));
+
+  box.appendChild(el("div",{class:"settings-section-label"},["ค่าเริ่มต้นของเคสใหม่"]));
+  var inpPreparer = el("input",{type:"text",id:"setPreparer",value:draft.defaultPreparerName,placeholder:"จะถูกเติมให้อัตโนมัติในทุกเคสใหม่"});
+  box.appendChild(el("label",{class:"settings-row"},[el("span",{},["ชื่อผู้จัดทำ (HR) เริ่มต้น"]), inpPreparer]));
+  var inpPrefix = el("input",{type:"text",id:"setPrefix",value:draft.caseNumberPrefix,placeholder:"เช่น HR-2569-"});
+  box.appendChild(el("label",{class:"settings-row"},[el("span",{},["รหัสเคสนำหน้า"]), inpPrefix]));
+
+  box.appendChild(el("div",{class:"settings-section-label"},["สีธีมของระบบ"]));
+  var swatchWrap = el("div",{class:"color-swatches"});
+  Object.keys(ACCENT_PALETTES).forEach(function(key){
+    var pal = ACCENT_PALETTES[key];
+    var sw = el("button",{type:"button",class:"color-swatch"+(draft.accentColor===key?" selected":""),
+      style:"background:"+pal["600"]+";", title:pal.label, "aria-label":"เลือกสี "+pal.label});
+    sw.addEventListener("click", function(){
+      draft.accentColor = key;
+      $all(".color-swatch", swatchWrap).forEach(function(s2){ s2.classList.remove("selected"); });
+      sw.classList.add("selected");
+    });
+    swatchWrap.appendChild(sw);
+  });
+  box.appendChild(swatchWrap);
+
+  box.appendChild(el("div",{class:"settings-section-label"},["ตัวเลือกการพิมพ์ / PDF"]));
+  var logoCheckLabel = el("label",{style:"display:flex;align-items:center;gap:.5rem;font-size:var(--text-sm);font-weight:500;cursor:pointer;color:var(--ink-700);"});
+  var logoCheck = el("input",{type:"checkbox",id:"setShowLogoPrint",checked:!!draft.showLogoInPrint,style:"width:18px;height:18px;accent-color:var(--accent-600);"});
+  logoCheck.addEventListener("change", function(){ draft.showLogoInPrint = logoCheck.checked; });
+  logoCheckLabel.appendChild(logoCheck);
+  logoCheckLabel.appendChild(document.createTextNode("แสดงโลโก้และชื่อองค์กรในรายงาน PDF"));
+  box.appendChild(logoCheckLabel);
+
+  box.appendChild(el("p",{class:"settings-hint"},[
+    "หมายเหตุ: หน้านี้ปรับได้เฉพาะข้อมูลองค์กรและการแสดงผลเท่านั้น เกณฑ์ทางกฎหมาย (จำนวนวันค่าชดเชย มาตราอ้างอิง เงื่อนไขไฟจราจร) ถูกกำหนดตายตัวตามกฎหมายแรงงานและไม่เปิดให้แก้ไขในหน้านี้ เพื่อป้องกันความผิดพลาดทางกฎหมาย"
+  ]));
+
+  var actions = el("div",{class:"settings-actions"});
+  var leftGrp = el("div",{class:"settings-actions-left"});
+  var rightGrp = el("div",{class:"settings-actions-right"});
+
+  var resetBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["คืนค่าเริ่มต้น"]);
+  resetBtn.addEventListener("click", function(){
+    showConfirm("คืนค่าเริ่มต้นทั้งหมด?", "ข้อมูลองค์กร โลโก้ และสีธีมทั้งหมดจะถูกล้าง", function(){
+      orgSettings = {}; for(var k in DEFAULT_SETTINGS) orgSettings[k]=DEFAULT_SETTINGS[k];
+      saveOrgSettings(); applyTheme(); applyBranding();
+      close(); toast("คืนค่าเริ่มต้นแล้ว");
+    });
+  });
+  var expBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["ส่งออก"]);
+  expBtn.addEventListener("click", function(){ exportSettings(); });
+  var impBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["นำเข้า"]);
+  var impInput = el("input",{type:"file",accept:".json",style:"display:none;"});
+  impInput.addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if(f) importSettingsFile(f, function(){ close(); openSettingsModal(); });
+  });
+  impBtn.addEventListener("click", function(){ impInput.click(); });
+  leftGrp.appendChild(resetBtn); leftGrp.appendChild(expBtn); leftGrp.appendChild(impBtn); leftGrp.appendChild(impInput);
+
+  var cancelBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["ยกเลิก"]);
+  var saveBtn = el("button",{class:"btn btn-primary btn-sm",type:"button"},["บันทึกการตั้งค่า"]);
+  cancelBtn.addEventListener("click", close);
+  saveBtn.addEventListener("click", function(){
+    draft.orgName = inpOrgName.value.trim();
+    draft.orgAddress = inpOrgAddr.value.trim();
+    draft.defaultPreparerName = inpPreparer.value.trim();
+    draft.caseNumberPrefix = inpPrefix.value.trim();
+    orgSettings = draft;
+    var ok = saveOrgSettings();
+    applyTheme(); applyBranding();
+    close();
+    toast(ok ? "บันทึกการตั้งค่าแล้ว ✓" : "บันทึกแล้ว (เบราว์เซอร์นี้ไม่รองรับการจดจำถาวร)");
+  });
+  rightGrp.appendChild(cancelBtn); rightGrp.appendChild(saveBtn);
+  actions.appendChild(leftGrp); actions.appendChild(rightGrp);
+  box.appendChild(actions);
+
+  backdrop.addEventListener("click", close);
+  function close(){ backdrop.remove(); box.remove(); }
+  document.body.appendChild(backdrop);
+  document.body.appendChild(box);
+  inpOrgName.focus();
+}
+
+function exportSettings(){
+  var blob = new Blob([JSON.stringify(orgSettings, null, 2)], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = el("a",{href:url, download:"risk-assessment-settings.json"});
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast("ส่งออกไฟล์การตั้งค่าแล้ว ✓");
+}
+function importSettingsFile(file, onDone){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var parsed = JSON.parse(reader.result);
+      var next = {}; for(var k in DEFAULT_SETTINGS) next[k] = DEFAULT_SETTINGS[k];
+      for(var k2 in parsed) if(k2 in next) next[k2] = parsed[k2];
+      orgSettings = next; saveOrgSettings(); applyTheme(); applyBranding();
+      toast("นำเข้าการตั้งค่าแล้ว ✓");
+      if(onDone) onDone();
+    }catch(e){
+      toast("ไฟล์การตั้งค่าไม่ถูกต้อง — นำเข้าไม่สำเร็จ");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+/* ============================================================
+   CASE STORE — บันทึกหลายเคสไว้ในเครื่อง (localStorage)
+   + AUTOSAVE ร่างเคสปัจจุบันอัตโนมัติ
+   ============================================================ */
+var CASE_STORE_KEY = "raCaseStore_v1";
+var DRAFT_KEY = "raCaseDraft_v1";
+
+function loadCaseStore(){
+  try{
+    var raw = window.localStorage && localStorage.getItem(CASE_STORE_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.cases)) return parsed;
+    }
+  }catch(e){}
+  return {cases:[]};
+}
+function saveCaseStore(store){
+  try{
+    if(window.localStorage){ localStorage.setItem(CASE_STORE_KEY, JSON.stringify(store)); return true; }
+  }catch(e){}
+  return false;
+}
+function saveCurrentCaseToStore(){
+  if(!state.caseId) state.caseId = uid();
+  var store = loadCaseStore();
+  var snap = {
+    caseId: state.caseId,
+    savedAt: new Date().toISOString(),
+    empName: state.basic.empName || "",
+    caseNo: state.basic.caseNo || "",
+    position: state.basic.position || "",
+    light: state.review.finalLight || computeSuggestion().light,
+    confirmed: !!state.review.finalLight,
+    state: state
+  };
+  var found = -1;
+  store.cases.forEach(function(c, idx){ if(c.caseId===state.caseId) found = idx; });
+  if(found>=0) store.cases[found] = snap; else store.cases.unshift(snap);
+  var ok = saveCaseStore(store);
+  toast(ok ? "บันทึกเคสเข้าเครื่องแล้ว ✓" : "บันทึกไม่สำเร็จ — พื้นที่จัดเก็บของเบราว์เซอร์เต็มหรือถูกปิดใช้งาน");
+  updateCaseCountBadge();
+  return ok;
+}
+function updateCaseCountBadge(){
+  var badge = $("#myCasesCount");
+  if(!badge) return;
+  var n = loadCaseStore().cases.length;
+  badge.textContent = String(n);
+  badge.hidden = n===0;
+}
+
+/* ---------- autosave ร่าง ---------- */
+var autosaveTimer = null;
+function scheduleAutosave(){
+  if(autosaveTimer) clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(function(){
+    try{
+      if(window.localStorage) localStorage.setItem(DRAFT_KEY, JSON.stringify({savedAt:new Date().toISOString(), state:state}));
+    }catch(e){}
+  }, 800);
+}
+function clearDraft(){
+  try{ if(window.localStorage) localStorage.removeItem(DRAFT_KEY); }catch(e){}
+}
+function tryRestoreDraft(){
+  var draft = null;
+  try{
+    var raw = window.localStorage && localStorage.getItem(DRAFT_KEY);
+    if(raw) draft = JSON.parse(raw);
+  }catch(e){}
+  if(!draft || !draft.state || !draft.state.basic) return;
+  var d = draft.state.basic;
+  var hasContent = !!(d.empName || d.startDate || d.endDate || d.wage ||
+    Object.keys(draft.state.grounds||{}).some(function(k){return draft.state.grounds[k];}) ||
+    Object.keys(draft.state.protection||{}).length);
+  if(!hasContent){ clearDraft(); return; }
+  var when = "";
+  try{ if(draft.savedAt) when = fmtDateThai(new Date(draft.savedAt)); }catch(e){}
+  showConfirm("พบเคสที่ทำค้างไว้",
+    "มีร่างเคส" + (d.empName?(" ของ \""+d.empName+"\""):"") + (when?(" บันทึกอัตโนมัติล่าสุดเมื่อ "+when):"") + " — ต้องการกู้คืนเพื่อทำต่อหรือไม่? (หากยกเลิก ร่างนี้จะถูกลบ)",
+    function(){ state = mergeCaseData(draft.state); renderAll(); dirty = false; toast("กู้คืนเคสค้างไว้แล้ว ✓"); },
+    function(){ clearDraft(); });
+}
+
+/* ---------- modal จัดการเคส ---------- */
+function openCasesModal(){
+  var store = loadCaseStore();
+  var backdrop = el("div",{class:"backdrop"});
+  var box = el("div",{class:"settings-box"});
+  box.appendChild(el("h3",{class:"sub-title",style:"margin-bottom:.25rem;"},["เคสของฉัน"]));
+  box.appendChild(el("p",{class:"settings-hint",style:"margin-top:0;"},[
+    "เคสที่บันทึกไว้ในเบราว์เซอร์เครื่องนี้ (" + store.cases.length + " เคส) — ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น หากล้างข้อมูลเบราว์เซอร์เคสจะหายไป แนะนำให้ใช้ปุ่ม \"บันทึกไฟล์เคส\" ควบคู่เพื่อสำรองเป็นไฟล์ถาวร"
+  ]));
+  var saveBtn = el("button",{class:"btn btn-primary btn-sm",type:"button"},["+ บันทึกเคสปัจจุบันเข้าเครื่อง"]);
+  saveBtn.addEventListener("click", function(){
+    if(saveCurrentCaseToStore()){ close(); openCasesModal(); }
+  });
+  box.appendChild(saveBtn);
+
+  var listWrap = el("div",{style:"margin-top:1rem; display:flex; flex-direction:column; gap:.5rem;"});
+  if(!store.cases.length){
+    listWrap.appendChild(el("p",{class:"hint"},["ยังไม่มีเคสที่บันทึกไว้ — กรอกข้อมูลแล้วกดปุ่มด้านบนเพื่อบันทึกเคสแรก"]));
+  }
+  store.cases.forEach(function(c){
+    var row = el("div",{style:"display:flex; align-items:center; gap:.75rem; padding:.65rem .85rem; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface);"});
+    var dotColor = {green:"var(--tl-green)",yellow:"var(--tl-yellow)",red:"var(--tl-red)"}[c.light] || "var(--ink-300)";
+    row.appendChild(el("span",{style:"width:12px;height:12px;border-radius:50%;flex:none;background:"+dotColor+";",title:(c.confirmed?"ยืนยันผลแล้ว":"คำแนะนำจากระบบ")}));
+    var info = el("div",{style:"flex:1;min-width:0;"});
+    info.appendChild(el("div",{style:"font-weight:600;font-size:var(--text-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"},[
+      (c.empName||"ไม่ระบุชื่อ") + (c.caseNo?(" · "+c.caseNo):"")
+    ]));
+    var when = "";
+    try{ if(c.savedAt) when = fmtDateThai(new Date(c.savedAt)); }catch(e){}
+    info.appendChild(el("div",{class:"hint",style:"font-size:var(--text-xs);"},[
+      (c.position?c.position+" · ":"") + (when?("บันทึก "+when):"")
+    ]));
+    row.appendChild(info);
+    var openBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["เปิด"]);
+    openBtn.addEventListener("click", function(){
+      showConfirm("เปิดเคสนี้?", "ข้อมูลที่กรอกค้างอยู่บนหน้าจอจะถูกแทนที่ด้วยเคสที่บันทึกไว้ หากยังไม่ได้บันทึกเคสปัจจุบัน แนะนำให้บันทึกก่อน", function(){
+        state = mergeCaseData(c.state && c.state.basic ? c.state : {basic:{}});
+        state.caseId = c.caseId;
+        renderAll(); dirty = false; close();
+        toast("เปิดเคส: " + (c.empName||"ไม่ระบุชื่อ"));
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+    });
+    var delBtn = el("button",{class:"btn btn-danger-text",type:"button"},["ลบ"]);
+    delBtn.addEventListener("click", function(){
+      showConfirm("ลบเคสนี้?", "เคส \"" + (c.empName||"ไม่ระบุชื่อ") + "\" จะถูกลบออกจากเครื่องอย่างถาวร", function(){
+        var st2 = loadCaseStore();
+        st2.cases = st2.cases.filter(function(x){ return x.caseId!==c.caseId; });
+        saveCaseStore(st2);
+        updateCaseCountBadge();
+        close(); openCasesModal();
+      });
+    });
+    row.appendChild(openBtn); row.appendChild(delBtn);
+    listWrap.appendChild(row);
+  });
+  box.appendChild(listWrap);
+
+  var actions = el("div",{class:"settings-actions"});
+  actions.appendChild(el("div"));
+  var rightGrp = el("div",{class:"settings-actions-right"});
+  var closeBtn = el("button",{class:"btn btn-outline btn-sm",type:"button"},["ปิด"]);
+  closeBtn.addEventListener("click", close);
+  rightGrp.appendChild(closeBtn);
+  actions.appendChild(rightGrp);
+  box.appendChild(actions);
+
+  backdrop.addEventListener("click", close);
+  function close(){ backdrop.remove(); box.remove(); }
+  document.body.appendChild(backdrop);
+  document.body.appendChild(box);
+}
+
+/* ============================================================
+   PRINT REPORT — สร้างรายงานสรุปแยกจากฟอร์ม (memo layout)
+   ============================================================ */
+var PIP_STATUS_LABEL = {none:"ไม่มี", ongoing:"อยู่ระหว่างดำเนินการ", done:"ดำเนินการเสร็จแล้ว"};
+var PIP_RESULT_LABEL = {pending:"อยู่ระหว่างประเมินผล", pass:"ผ่านเกณฑ์", fail:"ไม่ผ่านเกณฑ์"};
+var FEEDBACK_LABEL = {no:"ไม่มี", yes:"มี"};
+function fmtD(s){ var d = parseDate(s); return d ? fmtDateThai(d) : "-"; }
+
+function prSection(host, title){
+  var wrap = el("div",{class:"pr-section"});
+  wrap.appendChild(el("div",{class:"pr-section-title"},[title]));
+  host.appendChild(wrap);
+  return wrap;
+}
+function prKv(wrap, pairs){
+  var dl = el("dl",{class:"pr-kv"});
+  pairs.forEach(function(p){ dl.appendChild(el("dt",{},[p[0]])); dl.appendChild(el("dd",{},[p[1]||"-"])); });
+  wrap.appendChild(dl);
+}
+
+function renderPrintReport(){
+  var host = $("#printReport");
+  if(!host) return;
+  host.innerHTML = "";
+  var s = state, os = orgSettings;
+  var calc = computeCalc();
+  var sug = computeSuggestion();
+
+  if(os.showLogoInPrint && (os.orgName || os.logoDataUrl)){
+    var lh = el("div",{class:"pr-letterhead"});
+    if(os.logoDataUrl) lh.appendChild(el("img",{class:"pr-logo",src:os.logoDataUrl,alt:"โลโก้"}));
+    var lhText = el("div");
+    if(os.orgName) lhText.appendChild(el("div",{class:"pr-org-name"},[os.orgName]));
+    if(os.orgAddress) lhText.appendChild(el("div",{class:"pr-org-addr"},[os.orgAddress]));
+    lh.appendChild(lhText);
+    host.appendChild(lh);
+  }
+  host.appendChild(el("div",{class:"pr-doc-title"},["แบบประเมินความเสี่ยงก่อนการเลิกจ้าง"]));
+  host.appendChild(el("div",{class:"pr-doc-sub"},["Pre-Termination Risk Assessment Summary  ·  พิมพ์เมื่อ " + fmtDateThai(new Date())]));
+
+  var caseNo = s.basic.caseNo || "";
+  if(os.caseNumberPrefix && caseNo.indexOf(os.caseNumberPrefix)!==0) caseNo = os.caseNumberPrefix + caseNo;
+  var wageStr = s.basic.wage ? fmtBaht(s.basic.wage) : "-";
+  if(s.basic.wage && s.basic.allowance) wageStr += " (+" + fmtBaht(s.basic.allowance) + " ค่าตอบแทนอื่นที่เป็นค่าจ้าง)";
+  var mg = el("div",{class:"pr-meta-grid"});
+  [
+    ["เลขที่เคส", caseNo||"-"], ["วันที่ทำเคส", fmtD(s.basic.caseDate)],
+    ["บริษัท/องค์กร", s.basic.company||os.orgName||"-"], ["ผู้จัดทำ (HR)", s.basic.hrName||"-"],
+    ["ชื่อพนักงาน", s.basic.empName||"-"], ["รหัสพนักงาน", s.basic.empCode||"-"],
+    ["ตำแหน่ง", s.basic.position||"-"], ["แผนก", s.basic.dept||"-"],
+    ["ผู้บังคับบัญชา", s.basic.manager||"-"],
+    ["ประเภทสัญญา", s.basic.contractType==="fixed" ? "มีกำหนดระยะเวลา"+(s.basic.contractExpiry?(" (ครบกำหนด "+fmtD(s.basic.contractExpiry)+")"):"") : "ไม่มีกำหนดระยะเวลา (ประจำ)"],
+    ["วันที่เริ่มงาน", fmtD(s.basic.startDate)], ["วันที่สิ้นสุด/เลิกจ้าง", fmtD(s.basic.endDate)],
+    ["ค่าจ้าง/เดือน", wageStr],
+    ["Work Permit", s.basic.workPermit==="yes" ? "ใช่"+(s.basic.wpExpiry?(" (หมดอายุ "+fmtD(s.basic.wpExpiry)+")"):"") : "ไม่ใช่/พนักงานไทย"]
+  ].forEach(function(p){ mg.appendChild(el("div",{},[el("span",{},[p[0]]), el("b",{},[p[1]])])); });
+  host.appendChild(mg);
+
+  // Section 2: protection
+  var w2 = prSection(host, "สถานะคุ้มครองพิเศษ");
+  var flagged = PROTECTION_ITEMS.filter(function(it){ return s.protection[it.key]==="yes"; });
+  if(flagged.length){
+    var ul2 = el("ul",{class:"pr-reasons"});
+    flagged.forEach(function(it){ ul2.appendChild(el("li",{},[it.label + " — " + it.basis])); });
+    w2.appendChild(ul2);
+  }else{
+    w2.appendChild(el("div",{class:"pr-empty-note"},["ไม่พบสถานะคุ้มครองพิเศษตามที่ตรวจสอบ"]));
+  }
+
+  // Section 3: grounds + evidence
+  var w3 = prSection(host, "เหตุแห่งการเลิกจ้าง และความพร้อมของหลักฐาน");
+  var chosenGrounds = GROUNDS_ITEMS.filter(function(it){ return !!s.grounds[it.key]; });
+  if(chosenGrounds.length){
+    var ul3 = el("ul",{class:"pr-reasons"});
+    chosenGrounds.forEach(function(it){
+      var t = it.label;
+      if(it.hasText && s.groundsText[it.key]) t += " (" + s.groundsText[it.key] + ")";
+      ul3.appendChild(el("li",{},[t]));
+    });
+    w3.appendChild(ul3);
+  }else{
+    w3.appendChild(el("div",{class:"pr-empty-note"},["ยังไม่ได้ระบุเหตุแห่งการเลิกจ้าง"]));
+  }
+  if(s.factSummary){
+    w3.appendChild(el("div",{style:"font-size:9.5pt; padding:4px; white-space:pre-wrap;"},["สรุปข้อเท็จจริง: " + s.factSummary]));
+  }
+  var haveN = evidenceHaveCount(), missN = evidenceMissingCount(), naN = evidenceNaCount();
+  w3.appendChild(el("div",{class:"pr-empty-note",style:"margin-top:4px;"},[
+    "หลักฐานพร้อมใช้ " + haveN + " รายการ · ไม่เกี่ยวข้อง " + naN + " รายการ (จากทั้งหมด " + EVIDENCE_ITEMS.length + ")" + (missN?(" — ขาด " + missN + " รายการ"):"")
+  ]));
+  if(missN){
+    var missingNames = EVIDENCE_ITEMS.filter(function(_,idx){ return s.evidence["ev"+idx]==="missing"; });
+    var ulMiss = el("ul",{class:"pr-reasons"});
+    missingNames.forEach(function(n){ ulMiss.appendChild(el("li",{},["ขาด: " + n])); });
+    w3.appendChild(ulMiss);
+  }
+
+  // Section 4: history + warnings
+  var w4 = prSection(host, "ประวัติการดำเนินการก่อนเลิกจ้าง");
+  var perfPairs = [];
+  if(s.history.perf1Date || s.history.perf1Result) perfPairs.push(["ผลประเมินครั้งล่าสุด", (s.history.perf1Result||"-") + (s.history.perf1Date?(" ("+fmtD(s.history.perf1Date)+")"):"") + (s.history.perf1By?(" โดย "+s.history.perf1By):"")]);
+  if(s.history.perf2Date || s.history.perf2Result) perfPairs.push(["ผลประเมินครั้งก่อนหน้า", (s.history.perf2Result||"-") + (s.history.perf2Date?(" ("+fmtD(s.history.perf2Date)+")"):"") + (s.history.perf2By?(" โดย "+s.history.perf2By):"")]);
+  perfPairs.push(["feedback เป็นลายลักษณ์อักษร", (FEEDBACK_LABEL[s.history.feedbackWritten]||"-") + (s.history.feedbackWritten==="yes"&&s.history.feedbackDate?(" (ล่าสุด "+fmtD(s.history.feedbackDate)+")"):"")]);
+  perfPairs.push(["สถานะ PIP", (PIP_STATUS_LABEL[s.history.pipStatus]||"-") + (s.history.pipStatus!=="none"&&s.history.pipStart?(" ("+fmtD(s.history.pipStart)+" – "+fmtD(s.history.pipEnd)+")"):"")]);
+  perfPairs.push(["ผล PIP", s.history.pipStatus!=="none" ? (PIP_RESULT_LABEL[s.history.pipResult]||"-") : "-"]);
+  prKv(w4, perfPairs);
+  if(s.warnings.length){
+    var wt = el("table",{class:"pr-table"});
+    wt.appendChild(el("tr",{},[el("th",{},["วันที่ออกหนังสือเตือน"]), el("th",{},["เรื่อง"]), el("th",{},["ยังมีผลใช้ (≤1 ปี)"])]));
+    s.warnings.forEach(function(w){
+      var valid = warningValidity(w.date);
+      wt.appendChild(el("tr",{},[
+        el("td",{},[fmtD(w.date)]), el("td",{},[w.subject||"-"]),
+        el("td",{},[valid===true?"ใช่":(valid===false?"หมดอายุ/ไม่ถูกต้อง":"-")])
+      ]));
+    });
+    w4.appendChild(wt);
+  }else{
+    w4.appendChild(el("div",{class:"pr-empty-note"},["ไม่มีบันทึกหนังสือเตือน"]));
+  }
+
+  // Section 5: calc
+  var w5 = prSection(host, "การคำนวณภาระเงินโดยประมาณ");
+  var tbl = el("table",{class:"pr-table"});
+  tbl.appendChild(el("tr",{},[el("th",{},["รายการ"]), el("th",{},["จำนวนวัน"]), el("th",{},["จำนวนเงิน (บาท)"])]));
+  function moneyRow(label, days, amount){
+    return el("tr",{},[el("td",{},[label]), el("td",{class:"num"},[days===null?"-":String(days)]), el("td",{class:"num"},[fmtBaht(amount)])]);
+  }
+  tbl.appendChild(moneyRow("ค่าชดเชยตามอายุงาน (ม.118)" + (calc.exempt?" — เข้าข้อยกเว้น ม.119":""), calc.severanceDays, calc.severanceAmount));
+  tbl.appendChild(moneyRow("ค่าบอกกล่าวล่วงหน้า" + (calc.exempt?" — เข้าข้อยกเว้น":""), s.calc.noticeDays||0, calc.noticeAmount));
+  tbl.appendChild(moneyRow("ค่าจ้างค้างจ่าย", null, calc.unpaid));
+  tbl.appendChild(moneyRow("ค่าวันหยุดพักผ่อนคงเหลือ (ม.67)", s.calc.leaveDays||0, calc.leaveAmount));
+  tbl.appendChild(moneyRow("อื่น ๆ", null, calc.other));
+  var totalRow = el("tr",{class:"total-row"},[el("td",{},["รวมทั้งสิ้น (ประมาณการ)"]), el("td",{},[""]), el("td",{class:"num"},[fmtBaht(calc.total)])]);
+  tbl.appendChild(totalRow);
+  w5.appendChild(tbl);
+  if(calc.tenure) w5.appendChild(el("div",{class:"pr-empty-note",style:"margin-top:4px;"},[
+    "อายุงาน " + calc.tenure.years + " ปี " + calc.tenure.months + " เดือน (" + calc.tenure.totalDays + " วัน)"
+  ]));
+  var noticeSug = computeNoticeSuggestion();
+  if(noticeSug){
+    w5.appendChild(el("div",{class:"pr-empty-note"},[
+      "การบอกกล่าว: แจ้งวันที่ " + fmtDateThai(noticeSug.notify) + " มีผลตามกฎหมายวันที่ " + fmtDateThai(noticeSug.effective) + " (ม.17 / ป.พ.พ. ม.582)"
+    ]));
+  }
+  w5.appendChild(el("div",{class:"pr-empty-note"},["หมายเหตุ: ยังไม่รวมภาษี ณ ที่จ่าย / เงินสมทบกองทุนสำรองเลี้ยงชีพส่วนนายจ้าง — เป็นประมาณการเพื่อประกอบการตัดสินใจ"]));
+
+  // Section 6: red flags
+  var w6 = prSection(host, "Red Flags ที่ตรวจพบ");
+  var chosenFlags = REDFLAG_ITEMS.filter(function(it){ return !!s.redflags[it.key]; });
+  if(chosenFlags.length){
+    var ul6 = el("ul",{class:"pr-reasons"});
+    chosenFlags.forEach(function(it){
+      var t = it.label;
+      if(it.hasText && s.redflagsText[it.key]) t += " (" + s.redflagsText[it.key] + ")";
+      ul6.appendChild(el("li",{},[t]));
+    });
+    w6.appendChild(ul6);
+  }else{
+    w6.appendChild(el("div",{class:"pr-empty-note"},["ไม่พบ red flag"]));
+  }
+
+  // Section 7: light result
+  var w7 = prSection(host, "ผลสรุปและคำแนะนำ");
+  var finalLight = s.review.finalLight;
+  var lightLabelMap = {green:"เขียว — ดำเนินการได้ตามกระบวนการปกติ", yellow:"เหลือง — ควรทบทวน/เสริมหลักฐานก่อนดำเนินการ", red:"แดง — ควรปรึกษาฝ่ายกฎหมาย/ที่ปรึกษาภายนอกก่อนดำเนินการ"};
+  if(finalLight){
+    var box7 = el("div",{class:"pr-light-box "+finalLight});
+    box7.appendChild(el("div",{class:"pr-light-dot"}));
+    box7.appendChild(el("div",{},[
+      el("div",{class:"pr-light-title"},["ผลยืนยันโดยผู้ประเมิน: " + (lightLabelMap[finalLight]||finalLight)])
+    ]));
+    w7.appendChild(box7);
+  }else{
+    w7.appendChild(el("div",{class:"pr-empty-note"},["ยังไม่ได้รับการยืนยันผลจากผู้ประเมิน — ด้านล่างคือคำแนะนำเบื้องต้นจากระบบเท่านั้น"]));
+  }
+  var box7b = el("div",{class:"pr-light-box "+sug.light,style:"margin-top:6px;"});
+  box7b.appendChild(el("div",{class:"pr-light-dot"}));
+  var box7bText = el("div");
+  box7bText.appendChild(el("div",{class:"pr-light-title"},["คำแนะนำเบื้องต้นจากระบบ: " + (lightLabelMap[sug.light]||sug.light)]));
+  if(sug.reasons && sug.reasons.length){
+    var ulR = el("ul",{class:"pr-reasons",style:"margin-top:4px;"});
+    sug.reasons.forEach(function(r){ ulR.appendChild(el("li",{},[r])); });
+    box7bText.appendChild(ulR);
+  }
+  box7b.appendChild(box7bText);
+  w7.appendChild(box7b);
+  if(s.review.reviewNote) w7.appendChild(el("div",{class:"pr-empty-note",style:"margin-top:6px;"},["บันทึกเพิ่มเติม (ฝ่ายกฎหมาย): " + s.review.reviewNote]));
+  var validActions = s.review.actionItems.filter(function(a){ return a.task || a.owner || a.due; });
+  if(validActions.length){
+    var at = el("table",{class:"pr-table",style:"margin-top:6px;"});
+    at.appendChild(el("tr",{},[el("th",{},["สิ่งที่ต้องดำเนินการก่อน"]), el("th",{},["ผู้รับผิดชอบ"]), el("th",{},["กำหนดเสร็จ"])]));
+    validActions.forEach(function(a){
+      at.appendChild(el("tr",{},[el("td",{},[a.task||"-"]), el("td",{},[a.owner||"-"]), el("td",{},[fmtD(a.due)])]));
+    });
+    w7.appendChild(at);
+  }
+
+  // Section 8: signatures
+  host.appendChild(el("div",{class:"pr-sign-grid"},[1,2,3].map(function(i){
+    var nm = s.sign["sig"+i+"Name"]||"", pos = s.sign["sig"+i+"Position"]||"", dt = s.sign["sig"+i+"Date"]||"";
+    return el("div",{class:"pr-sign-box"},[
+      el("div",{class:"pr-sign-line"}),
+      el("div",{},[nm || " "]),
+      el("div",{class:"pr-sign-role"},[(pos||["ผู้ประเมิน (HR)","ผู้ทบทวน (ฝ่ายกฎหมาย)","ผู้อนุมัติ"][i-1]) + (dt?(" · "+fmtD(dt)):"")])
+    ]);
+  })));
+
+  host.appendChild(el("div",{class:"pr-footer"},[
+    el("span",{},["เอกสารนี้จัดทำเพื่อสนับสนุนการตัดสินใจภายในองค์กร ไม่ถือเป็นความเห็นทางกฎหมายขั้นสุดท้าย"]),
+    el("span",{},[caseNo || ""])
+  ]));
+}
+
+/* ============================================================
+   MOBILE NAV + SCROLL SPY
+   ============================================================ */
+function setupNav(){
+  var toggle = $("#menuToggle"), nav = $("#sidenav");
+  toggle.addEventListener("click", function(){
+    var open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open?"true":"false");
+  });
+  $all(".sidenav-link").forEach(function(l){
+    l.addEventListener("click", function(){ nav.classList.remove("open"); });
+  });
+  var ticking = false;
+  window.addEventListener("scroll", function(){
+    if(!ticking){ window.requestAnimationFrame(function(){ scrollSpy(); ticking=false; }); ticking=true; }
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  applyTheme();
+  applyBranding();
+  renderAll();
+  setupAllBindings();
+  setupNav();
+  scrollSpy();
+
+  $("#btnExport").addEventListener("click", exportCase);
+  $("#btnImport").addEventListener("click", function(){ $("#fileImportInput").click(); });
+  $("#fileImportInput").addEventListener("change", function(e){
+    if(e.target.files && e.target.files[0]) importCaseFile(e.target.files[0]);
+    e.target.value = "";
+  });
+  $("#btnPrint").addEventListener("click", function(){ renderPrintReport(); window.print(); });
+  $("#btnSettings").addEventListener("click", openSettingsModal);
+  $("#btnMyCases").addEventListener("click", openCasesModal);
+  $("#btnNewCase").addEventListener("click", function(){
+    showConfirm("เริ่มเคสใหม่?", "ข้อมูลที่กรอกไว้ในเคสปัจจุบันจะถูกล้างทั้งหมด แนะนำให้บันทึกเคสเข้าเครื่องหรือบันทึกไฟล์เคสก่อน หากยังไม่ได้บันทึก", function(){
+      state = freshState(); renderAll(); dirty = false; clearDraft(); toast("เริ่มเคสใหม่แล้ว");
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+  });
+
+  updateCaseCountBadge();
+  tryRestoreDraft();
+
+  document.addEventListener("input", function(){ dirty = true; scheduleAutosave(); }, true);
+  document.addEventListener("change", function(){ dirty = true; scheduleAutosave(); }, true);
+  window.addEventListener("beforeunload", function(e){
+    if(dirty){ e.preventDefault(); e.returnValue = ""; }
+  });
+  /* Esc ปิด modal/กล่องยืนยันที่เปิดอยู่ */
+  document.addEventListener("keydown", function(e){
+    if(e.key!=="Escape") return;
+    var box = $(".confirm-box") || $(".settings-box");
+    var bd = $(".backdrop");
+    if(box){ box.remove(); }
+    if(bd){ bd.remove(); }
+  });
+}
+
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded", init);
+}else{
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
